@@ -1,0 +1,15 @@
+modules = ["nodejs-22"]
+run = "npm install && npm run replit"
+hidden = [".expo", "node_modules"]
+
+[nix]
+channel = "stable-24_11"
+
+[[ports]]
+localPort = 8081
+externalPort = 80
+
+[deployment]
+build = ["sh", "-c", "npm ci && npx expo export --platform web"]
+deploymentTarget = "static"
+publicDir = "dist"
