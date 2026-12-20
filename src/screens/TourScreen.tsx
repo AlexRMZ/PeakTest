@@ -41,7 +41,7 @@ function TourBody({
     <>
       <Image source={TOUR_IMAGES[tour.image]} style={boxStyle([0, 0, 414, 896], s)} resizeMode="stretch" accessibilityIgnoresInvertColors />
       {/* Back arrow drawn in the image header (tours 2+ have one). */}
-      <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} style={boxStyle([26, 27, 60, 60], s)} />
+      <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} style={boxStyle([26, 47, 60, 60], s)} />
       {tour.hits?.map((h) => (
         <Pressable key={h.label} accessibilityRole="button" accessibilityLabel={h.label} onPress={() => onGo(h.go)} style={boxStyle(h.b, s)} />
       ))}
