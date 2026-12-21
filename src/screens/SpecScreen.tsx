@@ -5,10 +5,10 @@ import { Tap } from '../components/Tap';
 import { ResendCode } from '../components/ResendCode';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { ParamListBase } from '@react-navigation/native';
-import { StatusBar } from 'expo-status-bar';
 import type { CompEl, El, InputEl, RectEl, ScreenSpec } from '../types';
 import { SCREEN_BY_ID, ROUTES } from '../data/screens';
 import { IMAGES } from '../data/images';
+import { center, startsOn, textBeside, textOf, toggleDefault, TOGGLES } from '../data/reading';
 import { boxStyle, minHitSlop, useScale } from '../scale';
 import { Canvas } from '../components/Canvas';
 import { Header } from '../components/Header';
@@ -20,12 +20,15 @@ import { FigmaButton } from '../components/Buttons';
 import { FreeTrialToggle, InfoCard, PlanCard } from '../components/Cards';
 import { Pick } from '../components/Pick';
 import { Countdown } from '../components/Countdown';
+import { LegalText } from '../components/LegalText';
 import { DateField, DatePicker, NumberPicker, type DateValue } from '../components/Pickers';
 import { useAnswers } from '../state/answers';
 import {
   canLeave,
   DATE_RANGE,
   DEFAULT_BIRTH_YEAR,
+  DEFAULT_CYCLE_DAYS,
+  DEFAULT_PERIOD_DAYS,
   EXIT,
   EXIT_BUTTONS,
   fieldError,
@@ -39,19 +42,8 @@ import {
 
 type Props = NativeStackScreenProps<ParamListBase, string>;
 
-const TOGGLES = new Set(['Yes No Toggle', 'Yes No Toggle 2', 'Button / Did You Know', 'True False Toggle']);
 /** "None of these" / "None of the above": can't be combined with other answers. */
 const NONE = /^none of/i;
-
-function toggleDefault(c: string) {
-  if (c === 'Button / Did You Know') return 'knew';
-  if (c === 'True False Toggle') return 'false';
-  return 'yes';
-}
-
-function center(b: number[]) {
-  return [b[0] + b[2] / 2, b[1] + b[3] / 2];
-}
 
 function contains(outer: number[], p: number[]) {
   return p[0] >= outer[0] && p[0] <= outer[0] + outer[2] && p[1] >= outer[1] && p[1] <= outer[1] + outer[3];
@@ -65,18 +57,6 @@ function textIn(els: El[], b: number[]) {
     .sort((p, q) => (p.b[1] < q.b[1] + q.b[3] && q.b[1] < p.b[1] + p.b[3] ? p.b[0] - q.b[0] : p.b[1] - q.b[1]))
     .map(textOf)
     .join('. ');
-}
-
-/** The text beside a radio button or checkbox. */
-function textBeside(els: El[], b: number[]) {
-  const y = center(b)[1];
-  const e = els.find((t) => t.t === 'text' && t.b[0] > b[0] && t.b[1] <= y + 4 && t.b[1] + t.b[3] >= y - 4);
-  return e ? textOf(e) : undefined;
-}
-
-function textOf(e: El) {
-  if (e.t !== 'text') return '';
-  return (typeof e.s === 'string' ? e.s : e.s.map((p) => p[0]).join('')).replace(/\s+/g, ' ').trim();
 }
 
 /** Shapes exported as vectors carry no radius; cards and pills in this file are rounded. */
@@ -124,7 +104,6 @@ export function SpecScreen({ route, navigation }: Props) {
   if (!spec) return null;
   return (
     <Canvas background={spec.fill ?? '#ffffff'}>
-      <StatusBar style="dark" />
       <ScreenBody spec={spec} navigation={navigation} />
     </Canvas>
   );
@@ -167,12 +146,12 @@ function ScreenBody({ spec, navigation }: { spec: ScreenSpec; navigation: Props[
 
   // ----- per-screen groups -----
   const radios = els.map((e, i) => ({ e, i })).filter((x) => x.e.t === 'comp' && x.e.c === 'Radio Button');
-  const radioDefault = Math.max(0, radios.findIndex((x) => (x.e as CompEl).v === 'State=Selected'));
+  const radioDefault = Math.max(0, radios.findIndex((x) => startsOn(x.e)));
   const radioValue = (answers[keys.radio(id)] as number | undefined) ?? radioDefault;
 
   const options = els.map((e, i) => ({ e, i })).filter((x) => x.e.t === 'comp' && x.e.c === 'Answer Option');
   const linkedOptions = options.filter((x) => x.e.go);
-  const linkedDefault = Math.max(0, linkedOptions.findIndex((x) => (x.e as CompEl).v === 'State=Selected'));
+  const linkedDefault = Math.max(0, linkedOptions.findIndex((x) => startsOn(x.e)));
   const linkedValue = (answers[keys.choice(id)] as number | undefined) ?? linkedDefault;
 
   const toggles = els.map((e, i) => ({ e, i })).filter((x) => x.e.t === 'comp' && TOGGLES.has(x.e.c));
@@ -191,7 +170,7 @@ function ScreenBody({ spec, navigation }: { spec: ScreenSpec; navigation: Props[
   const optionOn = (o: { e: El; i: number }) => {
     // SQ5 "Other" belongs to the radio buttons above it.
     if (id === 'SQ5 Student Q1') return radioValue === -1;
-    return (answers[keys.option(id, o.i)] as boolean | undefined) ?? (o.e as CompEl).v === 'State=Selected';
+    return (answers[keys.option(id, o.i)] as boolean | undefined) ?? startsOn(o.e);
   };
   const pressOption = (o: { e: El; i: number }) => {
     if (id === 'SQ5 Student Q1') return setAnswer(keys.radio(id), -1);
@@ -310,6 +289,8 @@ function ScreenBody({ spec, navigation }: { spec: ScreenSpec; navigation: Props[
       }
       case 'timer':
         return <Countdown key={i} b={el.b} />;
+      case 'legal':
+        return <LegalText key={i} b={el.b} doc={el.doc} />;
       case 'row': {
         const n = radios.findIndex((r) => contains(el.b, center(r.e.b)));
         return (
@@ -488,7 +469,7 @@ function ScreenBody({ spec, navigation }: { spec: ScreenSpec; navigation: Props[
       case 'Number Picker Card': {
         const k = keys.number(id, numberN++);
         const cycle = screenText.includes('between') || screenText.includes('cycle');
-        const [min, max, def] = cycle ? [15, 60, 28] : [1, 15, 5];
+        const [min, max, def] = cycle ? [15, 60, DEFAULT_CYCLE_DAYS] : [1, 15, DEFAULT_PERIOD_DAYS];
         return (
           <NumberPicker
             key={i}

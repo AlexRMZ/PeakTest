@@ -1,0 +1,58 @@
+/**
+ * SAMPLE TEXT FOR TESTING. Not legal text: replace both before the app goes to real users.
+ * Lines that start with "# " are headings.
+ */
+export type LegalDoc = 'privacy' | 'terms';
+
+export const LEGAL: Record<LegalDoc, string[]> = {
+  privacy: [
+    '# Sample text for testing only',
+    'This is placeholder wording so testers can scroll through a full-length policy. It is not PeakDay’s real Privacy Policy.',
+    '# 1. What we collect',
+    'We collect the details you type in during setup, such as your name, email address, country and year of birth. We also collect the answers you choose about your cycle, your goals and your health interests.',
+    '# 2. How we use it',
+    'We use your answers to set up your chart, choose the right tracking rules for you and show you information that fits your stage of life.',
+    '# 3. What we never do',
+    'We do not sell your cycle data. We do not show ads based on your health information.',
+    '# 4. Who can see it',
+    'Only you can see your chart unless you decide to share it with a partner, a doctor or a fertility coach. You can stop sharing at any time.',
+    '# 5. Emails',
+    'If you ask for a video, a class or device details, we use your email address to send them. Every email has a link to unsubscribe.',
+    '# 6. How we protect it',
+    'Your information is encrypted when it is sent and when it is stored. Access is limited to the people who need it to run the app.',
+    '# 7. How long we keep it',
+    'We keep your information while your account is open. If you close your account, we delete it within 30 days.',
+    '# 8. Your choices',
+    'You can view, correct, download or delete your information from Settings.',
+    '# 9. Younger users',
+    'People under 18 are guided to the Tracking Only version of PeakDay.',
+    '# 10. Changes',
+    'If this policy changes, we will let you know in the app before the change takes effect.',
+    'End of sample Privacy Policy.',
+  ],
+  terms: [
+    '# Sample text for testing only',
+    'This is placeholder wording so testers can scroll through full-length terms. These are not PeakDay’s real Terms and Conditions.',
+    '# 1. Using PeakDay',
+    'By creating an account you agree to use PeakDay for your own personal tracking and to give accurate information.',
+    '# 2. Not medical advice',
+    'PeakDay is not a medical device and does not replace a doctor. Speak with a health professional about any medical concern.',
+    '# 3. Your account',
+    'Keep your password private. You are responsible for what happens in your account. Tell us right away if you think someone else has used it.',
+    '# 4. Plans and payment',
+    'Tracking Only is free. Premium is billed monthly or yearly and renews until you cancel. You can cancel in Settings at least one day before the renewal date.',
+    '# 5. Free trial',
+    'If you turn on the 14 day free trial, you are not charged until it ends. You can cancel at any time during the trial.',
+    '# 6. Fair use',
+    'Do not copy, resell or try to break the app. Be kind and respectful in the community forums.',
+    '# 7. Your content',
+    'What you enter belongs to you. You give us permission to store it and show it to you and to the people you share it with.',
+    '# 8. Limits',
+    'Results depend on how carefully you chart. We cannot promise a specific outcome, such as achieving or postponing a pregnancy.',
+    '# 9. Ending your account',
+    'You can close your account at any time. We may close accounts that break these terms.',
+    '# 10. Changes',
+    'If these terms change, we will let you know in the app before the change takes effect.',
+    'End of sample Terms and Conditions.',
+  ],
+};

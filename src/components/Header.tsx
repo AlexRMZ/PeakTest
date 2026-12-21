@@ -31,7 +31,8 @@ function useHeaderOffset() {
   return needed > 0 ? needed / s : 0;
 }
 
-/** Figma "Header" (414 x 80): Back Button at (36,37) and Progress Bar at (112,34.1). */
+/** Figma "Header" (414 x 80): Back Button at (30,37) and Progress Bar at (106,34.1).
+ * The white ring of the button and the end of the bar are both 28.5 from the screen edges. */
 export function Header({
   step,
   showBar = true,
@@ -46,7 +47,7 @@ export function Header({
   const dy = useHeaderOffset();
   return (
     <>
-      {showBack && <ArrowButton direction="back" x={36} y={37 + dy} onPress={onBack} />}
+      {showBack && <ArrowButton direction="back" x={30} y={37 + dy} onPress={onBack} />}
       {showBar && <ProgressBar step={step} y={BAR_TOP + dy} />}
     </>
   );

@@ -28,6 +28,8 @@ export type HitEl = Base & { t: 'hit' | 'row'; rad?: number };
 /** An answer card: tap to pick it. `multi`: pick several. `plan`: the shared plan choice. */
 export type PickEl = Base & { t: 'pick'; label: string; v: string; multi?: 1; plan?: 1 };
 export type TimerEl = Base & { t: 'timer' };
+/** Scrolling text of the Privacy Policy or Terms. */
+export type LegalEl = Base & { t: 'legal'; doc: 'privacy' | 'terms' };
 export type NavEl = Base & { t: 'next' | 'back'; dis?: 1 };
 export type InputEl = Base & { t: 'input'; ph: string; f: FontSpec; overlay?: string; eye?: 1 };
 export type CompEl = Base & {
@@ -39,7 +41,7 @@ export type CompEl = Base & {
   igo?: Record<string, string>;
 };
 
-export type El = TextEl | ImgEl | RectEl | HitEl | PickEl | TimerEl | NavEl | InputEl | CompEl;
+export type El = TextEl | ImgEl | RectEl | HitEl | PickEl | TimerEl | LegalEl | NavEl | InputEl | CompEl;
 
 export type ScreenSpec = {
   id: string;

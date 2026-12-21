@@ -46,4 +46,6 @@ npx eas-cli@latest submit --platform ios --profile production
   - Exits to the app
   - The three tours (Main, Spanish, Tracking)
   - Spanish-locale users start at the Spanish tour
+- **Reviewing the data (test version).** On the last screen, **View Chart** opens `src/screens/JourneyDataScreen.tsx`: the journey's name and every answer as it would be saved in the user profile. The fields are listed in `src/data/journey.ts` and follow the DATA FIELDS column of the PeakDay Onboarding Master Sheet. **Home** asks first, then clears the answers and starts again.
+- **Privacy Policy and Terms** are sample text for testing (`src/data/legal.ts`). Replace both before release.
 - **Assets:** illustrations are in `assets/images` (3x PNG). Tour screens and the app home are in `assets/tours`. Fonts are in `assets/fonts` (Cocon) plus Lato via `@expo-google-fonts/lato`.

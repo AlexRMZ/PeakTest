@@ -3,7 +3,6 @@ import { Image } from 'react-native';
 import { Tap } from '../components/Tap';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { ParamListBase } from '@react-navigation/native';
-import { StatusBar } from 'expo-status-bar';
 import { TOUR_IMAGES } from '../data/images';
 import { TOURS } from '../navigation/flow';
 import { boxStyle, useScale } from '../scale';
@@ -21,7 +20,6 @@ export function TourScreen({ route, navigation }: Props) {
   const tour = TOUR_BY_ROUTE[route.name];
   return (
     <Canvas background="#ffffff">
-      <StatusBar style="dark" />
       {tour && <TourBody tour={tour} onGo={(r) => navigation.push(r)} onBack={() => navigation.canGoBack() && navigation.goBack()} />}
     </Canvas>
   );
@@ -42,7 +40,7 @@ function TourBody({
     <>
       <Image source={TOUR_IMAGES[tour.image]} style={boxStyle([0, 0, 414, 896], s)} resizeMode="stretch" accessibilityIgnoresInvertColors />
       {/* Back arrow drawn in the image header (tours 2+ have one). */}
-      <Tap navigates shrink={false} shade={30 * s} accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} style={boxStyle([26, 47, 60, 60], s)} />
+      <Tap navigates shrink={false} shade={30 * s} accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} style={boxStyle([20, 47, 60, 60], s)} />
       {tour.hits?.map((h) => (
         <Tap navigates shrink={false} shade={12 * s} key={h.label} accessibilityRole="button" accessibilityLabel={h.label} onPress={() => onGo(h.go)} style={boxStyle(h.b, s)} />
       ))}

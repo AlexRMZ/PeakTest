@@ -10,6 +10,8 @@ import type { Answers } from '../state/answers';
 
 /** Where onboarding ends (exits, and the end of every tour). */
 export const EXIT = 'App Home';
+/** The review page for testers: everything saved on this journey. Opens from View Chart. */
+export const JOURNEY_DATA = 'Journey Data';
 export const START = 'M1 Intro';
 export const SPANISH_START = 'Spanish Tour 1';
 
@@ -32,6 +34,8 @@ export const TRIAL = 'trial';
 export type PlanId = 'tracking' | 'monthly' | 'yearly';
 
 export const DEFAULT_BIRTH_YEAR = 1996;
+export const DEFAULT_CYCLE_DAYS = 28;
+export const DEFAULT_PERIOD_DAYS = 5;
 
 type Ctx = {
   answers: Answers;
