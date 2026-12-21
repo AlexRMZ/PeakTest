@@ -2,6 +2,7 @@ import React, { useCallback, useRef, useState } from 'react';
 import { Image, View, type ViewStyle } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { Tap } from '../components/Tap';
+import { ResendCode } from '../components/ResendCode';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { ParamListBase } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
@@ -180,6 +181,10 @@ function ScreenBody({ spec, navigation }: { spec: ScreenSpec; navigation: Props[
   const render = (el: El, i: number) => {
     switch (el.t) {
       case 'text':
+        if (el.s === 'RESEND CODE') {
+          // Sending a new code also clears the old one from the code field (the screen's only input).
+          return <ResendCode key={i} b={el.b} onSend={() => setAnswer(keys.input(id, 0), '')} />;
+        }
         if (el.go) {
           return (
             <Tap key={i} navigates hitSlop={minHitSlop(el.b, s)} onPress={() => go(el.go)} style={boxStyle(el.b, s)} accessibilityRole="link">
