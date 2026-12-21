@@ -19,13 +19,17 @@ export const keys = {
   choice: (screen: string) => `${screen}:choice`,
   toggle: (screen: string, i: number) => `${screen}:tog:${i}`,
   input: (screen: string, i: number) => `${screen}:in:${i}`,
-  plan: (screen: string) => `${screen}:plan`,
-  trial: (screen: string, i: number) => `${screen}:trial:${i}`,
+  pick: (screen: string) => `${screen}:pick`,
   check: (screen: string, i: number) => `${screen}:cb:${i}`,
   date: (screen: string) => `${screen}:date`,
   number: (screen: string, i: number) => `${screen}:num:${i}`,
   year: (screen: string) => `${screen}:year`,
 };
+
+/** Plan and free trial carry over between all the plan screens (D27, D28, T27, T28, T29). */
+export const PLAN = 'plan';
+export const TRIAL = 'trial';
+export type PlanId = 'tracking' | 'monthly' | 'yearly';
 
 export const DEFAULT_BIRTH_YEAR = 1996;
 
@@ -35,6 +39,8 @@ type Ctx = {
   toggle: (n: number) => string;
   /** 0-based position of the selected radio button on this screen. */
   radio: () => number;
+  /** Screens the user came through to get here. */
+  visited: (screen: string) => boolean;
 };
 
 type Rule = (ctx: Ctx) => string | undefined;
@@ -42,9 +48,10 @@ type Rule = (ctx: Ctx) => string | undefined;
 /** Next-button overrides, keyed by screen name. */
 const NEXT_RULES: Record<string, Rule> = {
   // D7: branch by age. Under 18 -> Tracking Only journey (T1); otherwise main path (M5).
+  // Only the year is asked, so someone turning 18 this year may still be 17: they count as under 18.
   'D7 New - DOB': ({ answers }) => {
     const year = (answers[keys.year('D7 New - DOB')] as number | undefined) ?? DEFAULT_BIRTH_YEAR;
-    return new Date().getFullYear() - year < 18 ? 'T1 New - Minor' : 'M5 Did you know Intl';
+    return new Date().getFullYear() - year <= 18 ? 'T1 New - Minor' : 'M5 Did you know Intl';
   },
   // SQ5 (Assumed): the Mother-Daughter class (first option) joins Tracking Only at T2.
   'SQ5 Student Q1': ({ radio }) => (radio() === 0 ? 'T2 New - Tracking' : 'SQ6 Student Q2'),
@@ -54,8 +61,8 @@ const NEXT_RULES: Record<string, Rule> = {
   'SQ: Spouse End': ({ toggle }) => (toggle(0) === 'yes' ? 'New4 - Wifes Name' : EXIT),
   // SQ20 (Assumed): YES -> D5 as a personal user; NO -> leave onboarding.
   'SQ20 - Fertility Coach Medical End': ({ toggle }) => (toggle(0) === 'yes' ? 'D5 New - Woman' : EXIT),
-  // Alternate T27 layout with no prototype link: same destination as T27.
-  'T27 Tracking Only Select': () => 'T28 Payment Plans',
+  // All Plans is shared: people on the main path go on to the main checkout, not the Tracking Only one.
+  'T29 Tracking Only D31': ({ visited }) => (visited('D27') ? 'D28' : 'T28 Payment Plans'),
 };
 
 /** Screens that leave onboarding from their main button (no next screen in the file). */
@@ -63,6 +70,63 @@ export const EXIT_BUTTONS: Record<string, true> = {
   'D2 Login Page': true,
   'T30 Login': true,
 };
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+export const MIN_PASSWORD = 8;
+const MIN_CODE = 4;
+
+type Fields = { answers: Answers; input: (n: number) => string };
+
+/** Create account form (D29, T30). Inputs in layer order: password, first name, last name, email. */
+const accountReady = ({ input }: Fields) =>
+  input(0).length >= MIN_PASSWORD && !!input(1).trim() && !!input(2).trim() && EMAIL.test(input(3).trim());
+const codeReady = ({ input }: Fields) => new RegExp(`^\\d{${MIN_CODE},}$`).test(input(0).trim());
+
+/** Steps that can't be skipped: the screen's way forward stays off (40%) until this is true. */
+const REQUIRED: Record<string, (f: Fields) => boolean> = {
+  'New1 Privacy Policy': ({ answers }) => !!answers[keys.check('New1 Privacy Policy', 0)],
+  'D6 Terms Conditions': ({ answers }) => !!answers[keys.check('D6 Terms Conditions', 0)],
+  D29: accountReady,
+  'T30 Login': accountReady,
+  'D2 Login Page': ({ input }) => EMAIL.test(input(0).trim()) && !!input(1),
+  'New 2 Email Verification 1 Main': codeReady,
+  'T31 Email Verification 1': codeReady,
+};
+
+export function canLeave(screen: string, answers: Answers) {
+  const rule = REQUIRED[screen];
+  return !rule || rule({ answers, input: (n) => (answers[keys.input(screen, n)] as string | undefined) ?? '' });
+}
+
+/** What is wrong with a finished email or new password, or undefined. */
+export function fieldError(screen: string, placeholder: string, value: string) {
+  if (!REQUIRED[screen] || !value) return undefined;
+  if (placeholder === 'EMAIL' && !EMAIL.test(value.trim())) return 'Enter a valid email address';
+  if (placeholder === 'PASSWORD' && screen !== 'D2 Login Page' && value.length < MIN_PASSWORD) return `Use at least ${MIN_PASSWORD} characters`;
+  return undefined;
+}
+
+/** Days a date question accepts: up to today, or from today on. */
+export const DATE_RANGE: Record<string, 'past' | 'future'> = {
+  'D14  Period date': 'past',
+  'T6 Tracking Only D14': 'past',
+  'SQ7 Postpartum 2': 'past',
+  'SQ16 Preg 2': 'future',
+};
+
+/** The name typed on D3 (or the wife's name, when a partner set up the account with her). First name only. */
+export function shownName(answers: Answers, screen: string, visited: (s: string) => boolean) {
+  const own = answers[keys.input('D3 New - Name', 0)] as string | undefined;
+  const hers = answers[keys.input('New4 - Wifes Name', 0)] as string | undefined;
+  const full = visited('New4 - Wifes Name') && screen !== 'M2 Hello Welcome' ? hers : own;
+  const first = (full ?? '').trim().split(/\s+/)[0];
+  return first.length > 14 ? `${first.slice(0, 13)}…` : first;
+}
+
+/** Fills in <<Name>>. With no name the greeting still reads well ("Hello,"). */
+export function fillName(text: string, name: string) {
+  return name ? text.replace('<<Name>>', name) : text.replace(/,? <<Name>>/, '');
+}
 
 export function resolveNext(screen: string, ctx: Ctx, fallback?: string): string | undefined {
   const rule = NEXT_RULES[screen];

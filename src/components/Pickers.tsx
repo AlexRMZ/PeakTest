@@ -17,12 +17,13 @@ export function formatDate(v: DateValue) {
 }
 
 /** Figma "Date Field" (304x71): white card, inner #e4e1ee field, Lato 16 centered. */
-export function DateField({ b, value }: { b: Box; value: DateValue }) {
+export function DateField({ b, value }: { b: Box; value?: DateValue }) {
   const s = useScale();
   return (
     <View
       style={[boxStyle(b, s), { backgroundColor: colors.white, borderColor: colors.lavender, borderWidth: 2 * s, borderRadius: 12 * s }]}
-      accessibilityLabel={`Selected date ${formatDate(value)}`}
+      accessible
+      accessibilityLabel={value ? `Selected date ${formatDate(value)}` : 'No date selected'}
     >
       <View
         style={{
@@ -38,7 +39,7 @@ export function DateField({ b, value }: { b: Box; value: DateValue }) {
         }}
       >
         <Text allowFontScaling={false} style={{ fontFamily: fonts.lato, fontSize: 16 * s, color: '#3b3543' }}>
-          {formatDate(value)}
+          {value ? formatDate(value) : 'Select a date'}
         </Text>
       </View>
     </View>
@@ -49,16 +50,21 @@ export function DateField({ b, value }: { b: Box; value: DateValue }) {
 export function DatePicker({
   b,
   value,
+  range,
   onChange,
   onSave,
 }: {
   b: Box;
-  value: DateValue;
+  value?: DateValue;
+  /** Days that can be picked: up to today, or from today on. */
+  range?: 'past' | 'future';
   onChange: (v: DateValue) => void;
   onSave?: () => void;
 }) {
   const s = useScale();
-  const [view, setView] = useState({ y: value.y, m: value.m });
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const [view, setView] = useState({ y: value?.y ?? now.getFullYear(), m: value?.m ?? now.getMonth() });
   const first = new Date(view.y, view.m, 1).getDay();
   const days = new Date(view.y, view.m + 1, 0).getDate();
   const weeks = Math.ceil((first + days) / 7);
@@ -72,7 +78,9 @@ export function DatePicker({
     const idx = first + day - 1;
     const col = idx % 7;
     const row = Math.floor(idx / 7);
-    const selected = value.y === view.y && value.m === view.m && value.d === day;
+    const selected = value?.y === view.y && value.m === view.m && value.d === day;
+    const at = new Date(view.y, view.m, day).getTime();
+    const off = (range === 'past' && at > today) || (range === 'future' && at < today);
     cells.push(
       <Tap
         key={day}
@@ -80,7 +88,8 @@ export function DatePicker({
         haptic="selection"
         hitSlop={{ top: 5 * s, bottom: 5 * s }}
         accessibilityRole="button"
-        accessibilityLabel={`${MONTHS[view.m]} ${day}`}
+        disabled={off}
+        accessibilityLabel={`${MONTHS[view.m]} ${day}, ${view.y}`}
         accessibilityState={{ selected }}
         onPress={() => onChange({ y: view.y, m: view.m, d: day })}
         style={{
@@ -120,7 +129,7 @@ export function DatePicker({
             color: colors.save,
           }}
         >
-          {view.y === value.y ? MONTHS[view.m] : `${MONTHS[view.m]} ${view.y}`}
+          {view.y === (value?.y ?? now.getFullYear()) ? MONTHS[view.m] : `${MONTHS[view.m]} ${view.y}`}
         </Text>
         <ArrowButton direction="next" x={258} y={8} size={32} onPress={() => shift(1)} accessibilityLabel="Next month" navigates={false} />
         {WEEKDAYS.map((w, i) => (
@@ -142,7 +151,7 @@ export function DatePicker({
           </Text>
         ))}
         {cells}
-        <FigmaButton kind="Button / Save" b={[107, 262, 88, 42]} label="SAVE" onPress={onSave} />
+        <FigmaButton kind="Button / Save" b={[107, 262, 88, 42]} label="SAVE" disabled={!value} onPress={onSave} />
       </View>
     </View>
   );
@@ -244,7 +253,7 @@ export function NumberPicker({
       accessible
       accessibilityRole="adjustable"
       accessibilityLabel={label}
-      accessibilityValue={{ min, max, now: live }}
+      accessibilityValue={{ text: String(live) }}
       accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
       onAccessibilityAction={(e) =>
         select(Math.max(min, Math.min(max, live + (e.nativeEvent.actionName === 'increment' ? 1 : -1))))

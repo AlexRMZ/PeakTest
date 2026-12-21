@@ -37,8 +37,12 @@ npx eas-cli@latest submit --platform ios --profile production
   - Text, Code and overlay inputs
   - Buttons, Info Card, Plan Card, Free Trial Toggle
   - Date Field, Date Picker, number and year wheels
+  - Answer cards drawn as artwork (`Pick`) and the live offer timer (`Countdown`)
+  - `Tap` is used for every button; text and pictures never take taps themselves
 - **Routing** comes from the prototype links in `screens.json`, plus `src/navigation/flow.ts`, which implements the Dev Mode notes:
   - Branches by age on D7, and by answers on SQ5, SQ10 PM 2, Spouse End and SQ20
+  - Steps that can't be skipped (Privacy, Terms, account form, login, email code)
+  - The plan and free trial, which carry over between the plan screens
   - Exits to the app
   - The three tours (Main, Spanish, Tracking)
   - Spanish-locale users start at the Spanish tour

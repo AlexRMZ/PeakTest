@@ -117,7 +117,6 @@ export const IMAGES: Record<string, ImageSourcePropType> = {
   'illustrations_8144_23858': require('../../assets/images/illustrations_8144_23858.png'),
   'image_checkmark_1_2157_2857': require('../../assets/images/image_checkmark_1_2157_2857.png'),
   'image_enter_email_button_2046_679': require('../../assets/images/image_enter_email_button_2046_679.png'),
-  'image_login_vector_6074_843': require('../../assets/images/image_login_vector_6074_843.png'),
   'image_world_with_people_2160_14316': require('../../assets/images/image_world_with_people_2160_14316.png'),
   'jen_review': require('../../assets/images/jen_review.png'),
   'man_phone_button': require('../../assets/images/man_phone_button.png'),

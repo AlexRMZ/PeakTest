@@ -1,5 +1,5 @@
 import React from 'react';
-import { Text, type TextStyle } from 'react-native';
+import { Text, View, type TextStyle, type ViewStyle } from 'react-native';
 import type { Box, FontSpec } from '../types';
 import { autoLineHeight, fonts } from '../theme';
 import { useScale } from '../scale';
@@ -24,7 +24,10 @@ const ALIGN: Record<string, TextStyle['textAlign']> = { C: 'center', R: 'right',
 /** Small slack so native text measurement never wraps a line Figma kept on one line. */
 const SLACK = 1.5;
 
-/** A Figma text layer drawn at its absolute bounds. Mixed-style layers render as nested spans. */
+/**
+ * A Figma text layer drawn at its absolute bounds. Mixed-style layers render as nested spans.
+ * Text never takes taps itself, so the card or button it is drawn on gets them.
+ */
 export function FigmaText({
   b,
   s: content,
@@ -41,29 +44,33 @@ export function FigmaText({
   const s = useScale();
   const align = al ? ALIGN[al] : 'left';
   const left = align === 'center' ? b[0] - SLACK / 2 : align === 'right' ? b[0] - SLACK : b[0];
-  const base: TextStyle = {
+  const place: ViewStyle = {
     position: 'absolute',
     left: left * s,
     top: b[1] * s,
     width: (b[2] + SLACK) * s,
-    textAlign: align,
     opacity,
   };
+  const base: TextStyle = { textAlign: align };
   if (typeof content === 'string') {
     return (
-      <Text style={[fontStyle(f!, s), base]} allowFontScaling={false}>
-        {content}
-      </Text>
+      <View pointerEvents="none" style={place}>
+        <Text style={[fontStyle(f!, s), base]} allowFontScaling={false}>
+          {content}
+        </Text>
+      </View>
     );
   }
   const first = content[0]?.[1];
   return (
-    <Text style={[first ? fontStyle(first, s) : null, base]} allowFontScaling={false}>
-      {content.map(([txt, st], i) => (
-        <Text key={i} style={fontStyle(st, s)} allowFontScaling={false}>
-          {txt}
-        </Text>
-      ))}
-    </Text>
+    <View pointerEvents="none" style={place}>
+      <Text style={[first ? fontStyle(first, s) : null, base]} allowFontScaling={false}>
+        {content.map(([txt, st], i) => (
+          <Text key={i} style={fontStyle(st, s)} allowFontScaling={false}>
+            {txt}
+          </Text>
+        ))}
+      </Text>
+    </View>
   );
 }

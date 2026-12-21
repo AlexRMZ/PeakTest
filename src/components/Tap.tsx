@@ -106,6 +106,8 @@ export function Tap({
       {...rest}
       disabled={blocked}
       accessibilityState={{ ...rest.accessibilityState, disabled: !!disabled, busy: !!loading || leaving }}
+      // react-native-web only reads the aria props.
+      aria-checked={rest.accessibilityState?.checked ?? rest.accessibilityState?.selected}
       onPressIn={(e) => {
         setDown(true);
         haptic(hapticKind);

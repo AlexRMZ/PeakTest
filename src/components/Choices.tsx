@@ -10,10 +10,12 @@ import { colors, fonts } from "../theme";
 export function RadioButton({
   b,
   selected,
+  label,
   onPress,
 }: {
   b: Box;
   selected: boolean;
+  label?: string;
   onPress?: () => void;
 }) {
   const s = useScale();
@@ -22,6 +24,7 @@ export function RadioButton({
     <Tap
       accessibilityRole="radio"
       accessibilityState={{ selected }}
+      accessibilityLabel={label}
       haptic="selection"
       onPress={onPress}
       hitSlop={minHitSlop(b, s)}
@@ -41,12 +44,15 @@ export function AnswerOption({
   b,
   label,
   selected,
+  single,
   onPress,
   navigates,
 }: {
   b: Box;
   label: string;
   selected: boolean;
+  /** Only one answer in the group can be picked. */
+  single?: boolean;
   onPress?: () => void;
   /** Picking this answer moves to the next screen. */
   navigates?: boolean;
@@ -54,8 +60,8 @@ export function AnswerOption({
   const s = useScale();
   return (
     <Tap
-      accessibilityRole="checkbox"
-      accessibilityState={{ checked: selected }}
+      accessibilityRole={single ? 'radio' : 'checkbox'}
+      accessibilityState={single ? { selected } : { checked: selected }}
       accessibilityLabel={label}
       onPress={onPress}
       navigates={navigates}
@@ -117,10 +123,12 @@ export function AnswerOption({
 export function Checkbox({
   b,
   checked,
+  label,
   onPress,
 }: {
   b: Box;
   checked: boolean;
+  label?: string;
   onPress?: () => void;
 }) {
   const s = useScale();
@@ -128,6 +136,7 @@ export function Checkbox({
     <Tap
       accessibilityRole="checkbox"
       accessibilityState={{ checked }}
+      accessibilityLabel={label}
       haptic="selection"
       onPress={onPress}
       style={[
