@@ -337,6 +337,7 @@ function ScreenBody({ spec, navigation }: { spec: ScreenSpec; navigation: Props[
         value={value}
         secure={el.ph === 'PASSWORD'}
         eye={!!el.eye}
+        left={el.al === 'L'}
         error={fieldError(id, el.ph, value)}
         onChangeText={(v) => setAnswer(k, v)}
       />
@@ -365,6 +366,9 @@ function ScreenBody({ spec, navigation }: { spec: ScreenSpec; navigation: Props[
             <AnswerOption
               key={i}
               b={el.b}
+              dot={el.dot}
+              text={el.lb}
+              size={el.sz}
               label={label}
               selected={linkedValue === n}
               single
@@ -377,7 +381,7 @@ function ScreenBody({ spec, navigation }: { spec: ScreenSpec; navigation: Props[
           );
         }
         const single = !!spec.single || id === 'SQ5 Student Q1';
-        return <AnswerOption key={i} b={el.b} label={label} single={single} selected={optionOn({ e: el, i })} onPress={() => pressOption({ e: el, i })} />;
+        return <AnswerOption key={i} b={el.b} dot={el.dot} text={el.lb} size={el.sz} label={label} single={single} selected={optionOn({ e: el, i })} onPress={() => pressOption({ e: el, i })} />;
       }
       case 'Yes No Toggle':
       case 'Yes No Toggle 2': {

@@ -4,7 +4,7 @@ import { Tap } from "./Tap";
 import Svg, { Path } from "react-native-svg";
 import type { Box } from "../types";
 import { boxStyle, minHitSlop, useScale } from "../scale";
-import { colors, fonts } from "../theme";
+import { autoLineHeight, colors, fonts } from "../theme";
 
 /** Figma "Radio Button": a filled dot, purple when selected, lavender when not. */
 export function RadioButton({
@@ -39,7 +39,7 @@ export function RadioButton({
   );
 }
 
-/** Figma "Answer Option": 22pt dot plus a Cocon Bold 15 label at x40. */
+/** Figma "Answer Option": a 22pt dot and a Cocon Bold label, each placed where the screen has it. */
 export function AnswerOption({
   b,
   label,
@@ -47,10 +47,18 @@ export function AnswerOption({
   single,
   onPress,
   navigates,
+  dot = 0,
+  text = [40, 1.5, b[2] - 40],
+  size = 15,
 }: {
   b: Box;
   label: string;
   selected: boolean;
+  /** Top of the dot inside `b`. */
+  dot?: number;
+  /** The label's [x, y, width] inside `b`. */
+  text?: [number, number, number];
+  size?: number;
   /** Only one answer in the group can be picked. */
   single?: boolean;
   onPress?: () => void;
@@ -75,7 +83,7 @@ export function AnswerOption({
             style={{
               position: "absolute",
               left: 0,
-              top: Math.max(0, (Math.min(b[3], 22) - 22) / 2) * s,
+              top: dot * s,
               width: 22 * s,
               height: 22 * s,
               borderRadius: 11 * s,
@@ -102,12 +110,13 @@ export function AnswerOption({
             allowFontScaling={false}
             style={{
               position: "absolute",
-              left: 40 * s,
-              top: 1.5 * s,
-              width: (Math.max(b[2] - 40, 40) + 8) * s,
+              left: text[0] * s,
+              top: text[1] * s,
+              // A little slack, so a line Figma kept whole never wraps.
+              width: (text[2] + 3) * s,
               fontFamily: fonts.bold,
-              fontSize: 15 * s,
-              lineHeight: 19 * s,
+              fontSize: size * s,
+              lineHeight: autoLineHeight(size) * s,
               color: colors.black,
             }}
           >

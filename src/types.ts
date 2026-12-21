@@ -31,7 +31,7 @@ export type TimerEl = Base & { t: 'timer' };
 /** Scrolling text of the Privacy Policy or Terms. */
 export type LegalEl = Base & { t: 'legal'; doc: 'privacy' | 'terms' };
 export type NavEl = Base & { t: 'next' | 'back'; dis?: 1 };
-export type InputEl = Base & { t: 'input'; ph: string; f: FontSpec; overlay?: string; eye?: 1 };
+export type InputEl = Base & { t: 'input'; ph: string; f: FontSpec; overlay?: string; eye?: 1; al?: 'L' };
 export type CompEl = Base & {
   t: 'comp';
   c: string;
@@ -39,6 +39,10 @@ export type CompEl = Base & {
   fill?: string;
   tx?: Record<string, string>;
   igo?: Record<string, string>;
+  /** Answer Option: top of the dot, the label's [x, y, width] inside `b`, and its font size. */
+  dot?: number;
+  lb?: [number, number, number];
+  sz?: number;
 };
 
 export type El = TextEl | ImgEl | RectEl | HitEl | PickEl | TimerEl | LegalEl | NavEl | InputEl | CompEl;

@@ -127,6 +127,7 @@ export function OverlayField({
   onChangeText,
   secure,
   eye,
+  left,
   error,
 }: {
   b: Box;
@@ -138,6 +139,8 @@ export function OverlayField({
   secure?: boolean;
   /** Adds the show/hide password button. */
   eye?: boolean;
+  /** Text starts at the left, in a box with soft corners, instead of centered in a pill. */
+  left?: boolean;
   /** Shown under the field once the user leaves it. */
   error?: string;
 }) {
@@ -164,9 +167,9 @@ export function OverlayField({
           fontStyle({ ...f, c: colors.ink }, s),
           {
             lineHeight: undefined,
-            textAlign: 'center',
-            paddingHorizontal: (eye ? 48 : 10) * s,
-            borderRadius: ((b[3] - inset * 2) / 2) * s,
+            textAlign: left ? 'left' : 'center',
+            paddingHorizontal: (eye ? 48 : left ? 6 : 10) * s,
+            borderRadius: (left ? 15 : (b[3] - inset * 2) / 2) * s,
             borderWidth: bad ? 2 * s : 0,
             borderColor: colors.error,
             backgroundColor: overlay && value ? overlay : 'transparent',
