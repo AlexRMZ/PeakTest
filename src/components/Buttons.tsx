@@ -1,5 +1,6 @@
 import React from 'react';
-import { Pressable, Text } from 'react-native';
+import { Text } from 'react-native';
+import { Spinner, Tap } from './Tap';
 import type { Box } from '../types';
 import { boxStyle, useScale } from '../scale';
 import { colors, fonts } from '../theme';
@@ -30,22 +31,30 @@ export function FigmaButton({
   label,
   onPress,
   disabled,
+  navigates,
+  loading,
 }: {
   kind: keyof typeof BUTTONS | string;
   b: Box;
   label: string;
   onPress?: () => void;
   disabled?: boolean;
+  /** Moves to another screen: show busy after one tap. */
+  navigates?: boolean;
+  /** Saving or sending: label hidden, spinner shown, taps ignored. */
+  loading?: boolean;
 }) {
   const s = useScale();
   const v = BUTTONS[kind] ?? BUTTONS['Button / Confirm'];
   const radius = v.radius === 'pill' ? (b[3] / 2) * s : v.radius * s;
   return (
-    <Pressable
+    <Tap
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
       disabled={disabled}
+      navigates={navigates}
+      loading={loading}
       style={({ pressed }) => [
         boxStyle(b, s),
         {
@@ -55,16 +64,19 @@ export function FigmaButton({
           borderColor: v.stroke?.[0],
           alignItems: 'center',
           justifyContent: 'center',
-          opacity: disabled ? 0.4 : 1,
         },
       ]}
     >
-      <Text
-        allowFontScaling={false}
-        style={{ fontFamily: fonts.bold, fontSize: v.size * s, lineHeight: Math.round(v.size * 1.25) * s, color: v.text, textAlign: 'center' }}
-      >
-        {label}
-      </Text>
-    </Pressable>
+      {loading ? (
+        <Spinner size={20 * s} color={v.bg === '#fefefe' ? colors.purple : colors.white} />
+      ) : (
+        <Text
+          allowFontScaling={false}
+          style={{ fontFamily: fonts.bold, fontSize: v.size * s, lineHeight: Math.round(v.size * 1.25) * s, color: v.text, textAlign: 'center' }}
+        >
+          {label}
+        </Text>
+      )}
+    </Tap>
   );
 }

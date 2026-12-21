@@ -1,5 +1,6 @@
 import React from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
+import { Tap } from './Tap';
 import type { Box } from '../types';
 import { boxStyle, useScale } from '../scale';
 import { colors, fonts } from '../theme';
@@ -83,10 +84,11 @@ export function PlanCard({
   const s = useScale();
   const top = featured ? 13 : 0;
   return (
-    <Pressable
+    <Tap
       accessibilityRole="radio"
       accessibilityState={{ selected }}
       accessibilityLabel={`${tx['Plan Name'] ?? ''} ${tx['Price'] ?? ''}`}
+      haptic="selection"
       onPress={onPress}
       style={boxStyle(b, s)}
     >
@@ -160,7 +162,7 @@ export function PlanCard({
           </T>
         </>
       )}
-    </Pressable>
+    </Tap>
   );
 }
 
@@ -178,10 +180,11 @@ export function FreeTrialToggle({
 }) {
   const s = useScale();
   return (
-    <Pressable
+    <Tap
       accessibilityRole="switch"
       accessibilityState={{ checked: on }}
       accessibilityLabel="14 day free trial"
+      haptic="selection"
       onPress={onToggle}
       style={[boxStyle(b, s), { backgroundColor: colors.card, borderRadius: 16 * s }]}
     >
@@ -221,6 +224,6 @@ export function FreeTrialToggle({
           }}
         />
       </View>
-    </Pressable>
+    </Tap>
   );
 }

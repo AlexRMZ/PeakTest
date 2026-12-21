@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Image, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Tap } from '../components/Tap';
 import { StatusBar } from 'expo-status-bar';
 import { useNavigation } from '@react-navigation/native';
 import { TOUR_IMAGES } from '../data/images';
@@ -17,9 +18,9 @@ export function AppHomeScreen() {
   return (
     <Canvas background="#6a5983">
       <StatusBar style="light" />
-      <Pressable accessibilityRole="button" accessibilityLabel="PeakDay home" style={StyleSheet.absoluteFill} onPress={() => setAsking(true)}>
+      <Tap shrink={false} accessibilityRole="button" accessibilityLabel="PeakDay home" style={StyleSheet.absoluteFill} onPress={() => setAsking(true)}>
         <HomeImage />
-      </Pressable>
+      </Tap>
       <RestartDialog visible={asking} onClose={() => setAsking(false)} />
     </Canvas>
   );
@@ -67,7 +68,7 @@ function RestartDialog({ visible, onClose }: { visible: boolean; onClose: () => 
 function DialogButton({ label, onPress, bg, pressed, text }: { label: string; onPress: () => void; bg: string; pressed: string; text: string }) {
   const s = useScale();
   return (
-    <Pressable
+    <Tap
       accessibilityRole="button"
       onPress={onPress}
       style={({ pressed: p }) => ({
@@ -80,6 +81,6 @@ function DialogButton({ label, onPress, bg, pressed, text }: { label: string; on
       })}
     >
       <Text style={{ fontFamily: fonts.bold, fontSize: 20 * s, color: text }}>{label}</Text>
-    </Pressable>
+    </Tap>
   );
 }

@@ -28,3 +28,10 @@ export function boxStyle(b: Box | number[], s: number): AbsBox {
     height: b[3] * s,
   };
 }
+
+/** Extra touch area so every tap target is at least 44 x 44 design points. */
+export function minHitSlop(b: Box | number[], s: number) {
+  const dx = Math.max(0, (44 - b[2]) / 2) * s;
+  const dy = Math.max(0, (44 - b[3]) / 2) * s;
+  return { left: dx, right: dx, top: dy, bottom: dy };
+}

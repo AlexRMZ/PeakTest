@@ -1,12 +1,14 @@
-import React from 'react';
-import { Image, Pressable, View, type ViewStyle } from 'react-native';
+import React, { useCallback, useRef, useState } from 'react';
+import { Image, View, type ViewStyle } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
+import { Tap } from '../components/Tap';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { ParamListBase } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
 import type { CompEl, El, InputEl, RectEl, ScreenSpec } from '../types';
 import { SCREEN_BY_ID, ROUTES } from '../data/screens';
 import { IMAGES } from '../data/images';
-import { boxStyle, useScale } from '../scale';
+import { boxStyle, minHitSlop, useScale } from '../scale';
 import { Canvas } from '../components/Canvas';
 import { Header } from '../components/Header';
 import { ArrowButton } from '../components/ArrowButton';
@@ -75,6 +77,9 @@ function rectStyle(el: RectEl, s: number): ViewStyle {
   };
 }
 
+/** How long Save and Login show their spinner before moving on. */
+const SAVE_MS = 600;
+
 export function SpecScreen({ route, navigation }: Props) {
   const spec = SCREEN_BY_ID[route.name];
   if (!spec) return null;
@@ -92,16 +97,31 @@ function ScreenBody({ spec, navigation }: { spec: ScreenSpec; navigation: Props[
   const id = spec.id;
   const els = spec.els;
 
+  // One navigation per visit: a second quick tap (on any button) is ignored until this screen shows again.
+  const leaving = useRef(false);
+  // Index of a Save/Login button showing its spinner.
+  const [saving, setSaving] = useState<number | null>(null);
+  useFocusEffect(
+    useCallback(() => {
+      leaving.current = false;
+      setSaving(null);
+    }, []),
+  );
+
   const go = (target?: string) => {
-    if (!target) return;
+    if (!target || leaving.current) return;
     if (target === 'BACK') {
-      if (navigation.canGoBack()) navigation.goBack();
+      if (navigation.canGoBack()) {
+        leaving.current = true;
+        navigation.goBack();
+      }
       return;
     }
     if (!ROUTES.has(target)) {
       console.warn(`[PeakDay] No screen named "${target}"`);
       return;
     }
+    leaving.current = true;
     navigation.push(target);
   };
 
@@ -138,6 +158,18 @@ function ScreenBody({ spec, navigation }: { spec: ScreenSpec; navigation: Props[
     go(resolveNext(id, ctx, fallback));
   };
 
+  /** Where a Figma button goes. Buttons with no link in the file get the screen's own next step. */
+  const buttonTarget = (el: CompEl): string | undefined => {
+    if (el.go) return el.go;
+    if (EXIT_BUTTONS[id]) return EXIT;
+    if (el.c === 'Button / View All Plans') return 'T28 Payment Plans';
+    if (el.c === 'Button / Save') {
+      const next = els.find((e) => e.t === 'next');
+      return next ? resolveNext(id, ctx, next.go ?? spec.go) : undefined;
+    }
+    return undefined;
+  };
+
   const date = (answers[keys.date(id)] as DateValue | undefined) ?? DEFAULT_DATE;
 
   let inputN = 0;
@@ -150,11 +182,11 @@ function ScreenBody({ spec, navigation }: { spec: ScreenSpec; navigation: Props[
       case 'text':
         if (el.go) {
           return (
-            <Pressable key={i} onPress={() => go(el.go)} style={boxStyle(el.b, s)} accessibilityRole="link">
+            <Tap key={i} navigates hitSlop={minHitSlop(el.b, s)} onPress={() => go(el.go)} style={boxStyle(el.b, s)} accessibilityRole="link">
               <View style={{ position: 'absolute', left: -el.b[0] * s, top: -el.b[1] * s }}>
                 <FigmaText b={el.b} s={el.s} f={el.f} al={el.al} opacity={el.op} />
               </View>
-            </Pressable>
+            </Tap>
           );
         }
         return <FigmaText key={i} b={el.b} s={el.s} f={el.f} al={el.al} opacity={el.op} />;
@@ -169,20 +201,23 @@ function ScreenBody({ spec, navigation }: { spec: ScreenSpec; navigation: Props[
         );
         if (!el.go) return React.cloneElement(img, { key: i });
         return (
-          <Pressable key={i} onPress={() => go(el.go)} style={boxStyle(el.b, s)} accessibilityRole="button">
+          <Tap key={i} navigates hitSlop={minHitSlop(el.b, s)} onPress={() => go(el.go)} style={boxStyle(el.b, s)} accessibilityRole="button">
             {img}
-          </Pressable>
+          </Tap>
         );
       }
       case 'rect':
       case 'oval':
         return <View key={i} pointerEvents="none" style={rectStyle(el, s)} />;
       case 'hit':
-        return <Pressable key={i} accessibilityRole="button" onPress={() => go(el.go)} style={boxStyle(el.b, s)} />;
+        return <Tap key={i} navigates shade={12 * s} shrink={false} hitSlop={minHitSlop(el.b, s)} accessibilityRole="button" onPress={() => go(el.go)} style={boxStyle(el.b, s)} />;
       case 'row':
         return (
-          <Pressable
+          <Tap
             key={i}
+            navigates
+            shade={14 * s}
+            shrink={false}
             accessibilityRole="button"
             onPress={() => {
               const n = radios.findIndex((r) => contains(el.b, center(r.e.b)));
@@ -239,6 +274,7 @@ function ScreenBody({ spec, navigation }: { spec: ScreenSpec; navigation: Props[
               b={el.b}
               label={label}
               selected={linkedValue === n}
+              navigates
               onPress={() => {
                 setAnswer(keys.choice(id), n);
                 setTimeout(() => go(el.go), 120);
@@ -369,14 +405,23 @@ function ScreenBody({ spec, navigation }: { spec: ScreenSpec; navigation: Props[
       }
       default:
         if (el.c.startsWith('Button / ')) {
-          const exit = !el.go && EXIT_BUTTONS[id];
+          const target = buttonTarget(el);
+          // Save and Login stand for work that takes a moment: show the spinner, then move on.
+          const waits = el.c === 'Button / Save' || el.c === 'Button / Login';
           return (
             <FigmaButton
               key={i}
               kind={el.c}
               b={el.b}
               label={label}
-              onPress={() => (exit ? go(EXIT) : go(el.go))}
+              navigates={!!target && !waits}
+              loading={saving === i}
+              onPress={() => {
+                if (!target) return;
+                if (!waits) return go(target);
+                setSaving(i);
+                setTimeout(() => go(target), SAVE_MS);
+              }}
             />
           );
         }
@@ -392,7 +437,7 @@ function ScreenBody({ spec, navigation }: { spec: ScreenSpec; navigation: Props[
       )}
       {spec.go && (
         // Prototype "on tap" on the whole frame.
-        <Pressable accessibilityLabel="Continue" onPress={() => go(spec.go)} style={boxStyle([0, 0, 414, 896], s)} />
+        <Tap navigates shrink={false} accessibilityLabel="Continue" onPress={() => go(spec.go)} style={boxStyle([0, 0, 414, 896], s)} />
       )}
       {els.map(render)}
       {spec.header && (

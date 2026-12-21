@@ -1,5 +1,6 @@
 import React from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
+import { Tap } from './Tap';
 import Svg, { Path } from 'react-native-svg';
 import { colors } from '../theme';
 import { useScale } from '../scale';
@@ -16,21 +17,24 @@ type Props = {
   disabled?: boolean;
   onPress?: () => void;
   accessibilityLabel?: string;
+  /** Moves to another screen (default). The Date Picker's month arrows don't. */
+  navigates?: boolean;
 };
 
 /** Figma "Back Button" / "Next Button": 40x40, purple circle with a white ring and arrow. */
-export function ArrowButton({ direction, x, y, size = 40, disabled, onPress, accessibilityLabel }: Props) {
+export function ArrowButton({ direction, x, y, size = 40, disabled, onPress, accessibilityLabel, navigates = true }: Props) {
   const s = useScale();
   const k = (size / 40) * s;
   const d = 36.3 * k;
   return (
-    <Pressable
+    <Tap
+      navigates={navigates}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? (direction === 'next' ? 'Next' : 'Back')}
       disabled={disabled}
       onPress={onPress}
       hitSlop={10 * s}
-      style={{ position: 'absolute', left: x * s, top: y * s, width: size * s, height: size * s, opacity: disabled ? 0.4 : 1 }}
+      style={{ position: 'absolute', left: x * s, top: y * s, width: size * s, height: size * s }}
     >
       {({ pressed }) => (
         <View
@@ -63,6 +67,6 @@ export function ArrowButton({ direction, x, y, size = 40, disabled, onPress, acc
           </View>
         </View>
       )}
-    </Pressable>
+    </Tap>
   );
 }

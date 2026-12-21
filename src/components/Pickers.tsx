@@ -5,6 +5,7 @@ import { boxStyle, useScale } from '../scale';
 import { colors, fonts } from '../theme';
 import { ArrowButton } from './ArrowButton';
 import { FigmaButton } from './Buttons';
+import { Tap } from './Tap';
 
 const MONTHS = ['JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE', 'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'];
 const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
@@ -73,8 +74,11 @@ export function DatePicker({
     const row = Math.floor(idx / 7);
     const selected = value.y === view.y && value.m === view.m && value.d === day;
     cells.push(
-      <Pressable
+      <Tap
         key={day}
+        shade={16 * s}
+        haptic="selection"
+        hitSlop={{ top: 5 * s, bottom: 5 * s }}
         accessibilityRole="button"
         accessibilityLabel={`${MONTHS[view.m]} ${day}`}
         accessibilityState={{ selected }}
@@ -95,13 +99,13 @@ export function DatePicker({
         <Text allowFontScaling={false} style={{ fontFamily: fonts.lato, fontSize: 17 * s, color: selected ? colors.white : colors.purple }}>
           {day}
         </Text>
-      </Pressable>,
+      </Tap>,
     );
   }
   return (
     <View style={[boxStyle(b, s), { backgroundColor: colors.white, borderColor: colors.lavender, borderWidth: 2 * s, borderRadius: 14 * s }]}>
       <View style={{ position: 'absolute', left: -2 * s, top: -2 * s, width: b[2] * s, height: b[3] * s }}>
-        <ArrowButton direction="back" x={12} y={8} size={32} onPress={() => shift(-1)} accessibilityLabel="Previous month" />
+        <ArrowButton direction="back" x={12} y={8} size={32} onPress={() => shift(-1)} accessibilityLabel="Previous month" navigates={false} />
         <Text
           allowFontScaling={false}
           style={{
@@ -118,7 +122,7 @@ export function DatePicker({
         >
           {view.y === value.y ? MONTHS[view.m] : `${MONTHS[view.m]} ${view.y}`}
         </Text>
-        <ArrowButton direction="next" x={258} y={8} size={32} onPress={() => shift(1)} accessibilityLabel="Next month" />
+        <ArrowButton direction="next" x={258} y={8} size={32} onPress={() => shift(1)} accessibilityLabel="Next month" navigates={false} />
         {WEEKDAYS.map((w, i) => (
           <Text
             key={w}

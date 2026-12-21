@@ -1,5 +1,6 @@
 import React from 'react';
-import { Image, Pressable } from 'react-native';
+import { Image } from 'react-native';
+import { Tap } from '../components/Tap';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { ParamListBase } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
@@ -41,11 +42,14 @@ function TourBody({
     <>
       <Image source={TOUR_IMAGES[tour.image]} style={boxStyle([0, 0, 414, 896], s)} resizeMode="stretch" accessibilityIgnoresInvertColors />
       {/* Back arrow drawn in the image header (tours 2+ have one). */}
-      <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} style={boxStyle([26, 47, 60, 60], s)} />
+      <Tap navigates shrink={false} shade={30 * s} accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} style={boxStyle([26, 47, 60, 60], s)} />
       {tour.hits?.map((h) => (
-        <Pressable key={h.label} accessibilityRole="button" accessibilityLabel={h.label} onPress={() => onGo(h.go)} style={boxStyle(h.b, s)} />
+        <Tap navigates shrink={false} shade={12 * s} key={h.label} accessibilityRole="button" accessibilityLabel={h.label} onPress={() => onGo(h.go)} style={boxStyle(h.b, s)} />
       ))}
-      <Pressable
+      <Tap
+        navigates
+        shrink={false}
+        shade={40 * s}
         accessibilityRole="button"
         accessibilityLabel="Next"
         onPress={() => onGo(tour.next)}
