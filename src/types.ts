@@ -25,8 +25,8 @@ export type RectEl = Base & {
   vec?: 1;
 };
 export type HitEl = Base & { t: 'hit' | 'row'; rad?: number };
-/** An answer card: tap to pick it. `multi`: pick several. `plan`: the shared plan choice. */
-export type PickEl = Base & { t: 'pick'; label: string; v: string; multi?: 1; plan?: 1 };
+/** An answer card: tap to pick it. `multi`: pick several. `not`: the answer it can't be combined with. `plan`: the shared plan choice. */
+export type PickEl = Base & { t: 'pick'; label: string; v: string; multi?: 1; not?: string; plan?: 1 };
 export type TimerEl = Base & { t: 'timer' };
 /** Scrolling text of the Privacy Policy or Terms. */
 export type LegalEl = Base & { t: 'legal'; doc: 'privacy' | 'terms' };

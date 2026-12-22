@@ -7,7 +7,7 @@
  * answers of the path that was left.
  */
 import type { Answers } from '../state/answers';
-import { DEFAULT_BIRTH_YEAR, DEFAULT_CYCLE_DAYS, DEFAULT_PERIOD_DAYS, keys, PLAN, TRIAL } from '../navigation/flow';
+import { DEFAULT_BIRTH_YEAR, keys, PLAN, TRIAL } from '../navigation/flow';
 import type { CompEl } from '../types';
 import { countryName, deviceCountry } from './countries';
 import { isComp, startsOn, textBeside, toggleDefault, TOGGLES } from './reading';
@@ -26,7 +26,7 @@ type Reader = {
   checked: () => Value;
   pick: () => Value;
   date: () => Value;
-  number: (fallback: number) => Value;
+  number: () => Value;
   answer: (key: string) => unknown;
 };
 
@@ -140,8 +140,8 @@ const GROUPS: Group[] = [
     title: 'Cycle',
     fields: [
       { key: 'last_period_start', label: 'Start of Last Period', on: ['D14  Period date', 'T6 Tracking Only D14'], get: (r) => r.date() },
-      { key: 'cycle_length_days', label: 'Days Between Periods', on: ['D15 Period days', 'T7 Tracking Only D15'], get: (r) => r.number(DEFAULT_CYCLE_DAYS) },
-      { key: 'period_length_days', label: 'Days Period Lasts', on: ['D16 How long', 'T8 Tracking Only D16'], get: (r) => r.number(DEFAULT_PERIOD_DAYS) },
+      { key: 'cycle_length_days', label: 'Days Between Periods', on: ['D15 Period days', 'T7 Tracking Only D15'], get: (r) => r.number() },
+      { key: 'period_length_days', label: 'Days Period Lasts', on: ['D16 How long', 'T8 Tracking Only D16'], get: (r) => r.number() },
     ],
   },
   {
@@ -232,12 +232,14 @@ function readerFor(screen: string, path: string[], answers: Answers): Reader {
       return { text: els.flatMap((e) => (e.t === 'pick' && list.includes(e.v) ? [e.label] : [])).join('\n') || undefined };
     },
     date: () => {
+      if (answers[keys.unsure(screen)]) return { text: 'Not sure' };
       const d = answers[keys.date(screen)] as { y: number; m: number; d: number } | undefined;
       return { text: d && [d.y, d.m + 1, d.d].map((n) => String(n).padStart(2, '0')).join('-') };
     },
-    number: (fallback) => {
+    number: () => {
+      if (answers[keys.unsure(screen)]) return { text: 'Not sure' };
       const set = answers[keys.number(screen, 0)] as number | undefined;
-      return { text: String(set ?? fallback), preset: set === undefined };
+      return { text: set === undefined ? undefined : String(set) };
     },
   };
 }

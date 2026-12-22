@@ -1,5 +1,5 @@
 import React, { useCallback, useRef, useState } from 'react';
-import { Image, Keyboard, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
+import { Image, Keyboard, Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { Tap } from '../components/Tap';
 import { ResendCode } from '../components/ResendCode';
@@ -10,6 +10,7 @@ import { SCREEN_BY_ID, ROUTES } from '../data/screens';
 import { IMAGES } from '../data/images';
 import { center, startsOn, textBeside, textOf, toggleDefault, TOGGLES } from '../data/reading';
 import { boxStyle, minHitSlop, useScale } from '../scale';
+import { colors, fonts } from '../theme';
 import { Canvas } from '../components/Canvas';
 import { Header } from '../components/Header';
 import { ArrowButton } from '../components/ArrowButton';
@@ -20,6 +21,7 @@ import { deviceCountry } from '../data/countries';
 import { CodeField, OverlayField, TextField } from '../components/Inputs';
 import { FigmaButton } from '../components/Buttons';
 import { FreeTrialToggle, InfoCard, PlanCard } from '../components/Cards';
+import { NotSureButton } from '../components/NotSureButton';
 import { Pick } from '../components/Pick';
 import { Countdown } from '../components/Countdown';
 import { LegalText } from '../components/LegalText';
@@ -29,8 +31,6 @@ import {
   canLeave,
   DATE_RANGE,
   DEFAULT_BIRTH_YEAR,
-  DEFAULT_CYCLE_DAYS,
-  DEFAULT_PERIOD_DAYS,
   EXIT,
   EXIT_BUTTONS,
   fieldError,
@@ -39,6 +39,8 @@ import {
   PLAN,
   resolveNext,
   shownName,
+  START_CYCLE_DAYS,
+  START_PERIOD_DAYS,
   TRIAL,
 } from '../navigation/flow';
 
@@ -285,7 +287,7 @@ function ScreenBody({ spec, navigation }: { spec: ScreenSpec; navigation: Props[
             multi={!!el.multi}
             tag={!!el.plan}
             selected={on}
-            onPress={() => setAnswer(k, !el.multi ? el.v : on ? list.filter((v) => v !== el.v) : [...list, el.v])}
+            onPress={() => setAnswer(k, !el.multi ? el.v : on ? list.filter((v) => v !== el.v) : [...list.filter((v) => v !== el.not), el.v])}
           />
         );
       }
@@ -476,21 +478,61 @@ function ScreenBody({ spec, navigation }: { spec: ScreenSpec; navigation: Props[
       case 'Date Field':
         return <DateField key={i} b={el.b} value={date} />;
       case 'Date Picker':
-        return <DatePicker key={i} b={el.b} value={date} range={DATE_RANGE[id]} onChange={(v) => setAnswer(keys.date(id), v)} onSave={() => go(saveTarget())} />;
-      case 'Number Picker Card': {
-        const k = keys.number(id, numberN++);
-        const cycle = screenText.includes('between') || screenText.includes('cycle');
-        const [min, max, def] = cycle ? [15, 60, DEFAULT_CYCLE_DAYS] : [1, 15, DEFAULT_PERIOD_DAYS];
+        return <DatePicker key={i} b={el.b} value={date} range={DATE_RANGE[id]} onChange={(v) => {
+          setAnswer(keys.date(id), v);
+          setAnswer(keys.unsure(id), false);
+        }} />;
+      case 'Not Sure Button':
         return (
-          <NumberPicker
+          <NotSureButton
             key={i}
             b={el.b}
-            min={min}
-            max={max}
-            value={(answers[k] as number | undefined) ?? def}
-            onChange={(v) => setAnswer(k, v)}
-            label={cycle ? 'Days between periods' : 'Days of period'}
+            selected={!!answers[keys.unsure(id)]}
+            onPress={() => {
+              setAnswer(keys.unsure(id), true);
+              setAnswer(keys.date(id), undefined);
+              setAnswer(keys.number(id, 0), undefined);
+            }}
           />
+        );
+      case 'Number Picker Card': {
+        const k = keys.number(id, numberN++);
+        const value = answers[k] as number | undefined;
+        const cycle = screenText.includes('between') || screenText.includes('cycle');
+        const [min, max, start] = cycle ? [15, 60, START_CYCLE_DAYS] : [1, 15, START_PERIOD_DAYS];
+        return (
+          <React.Fragment key={i}>
+            <NumberPicker
+              b={el.b}
+              min={min}
+              max={max}
+              value={value}
+              start={start}
+              onChange={(v) => {
+                setAnswer(k, v);
+                setAnswer(keys.unsure(id), false);
+              }}
+              label={cycle ? 'Days between periods' : 'Days of period'}
+            />
+            {value === undefined && (
+              <Text
+                allowFontScaling={false}
+                style={{
+                  position: 'absolute',
+                  left: el.b[0] * s,
+                  top: (el.b[1] + el.b[3] + 12) * s,
+                  width: el.b[2] * s,
+                  textAlign: 'center',
+                  fontFamily: fonts.lato,
+                  fontSize: 15 * s,
+                  lineHeight: 18 * s,
+                  color: colors.ink,
+                }}
+              >
+                Scroll or tap to choose a number
+              </Text>
+            )}
+          </React.Fragment>
         );
       }
       case 'Year Picker': {

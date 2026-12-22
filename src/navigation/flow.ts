@@ -26,6 +26,8 @@ export const keys = {
   date: (screen: string) => `${screen}:date`,
   number: (screen: string, i: number) => `${screen}:num:${i}`,
   year: (screen: string) => `${screen}:year`,
+  /** "I'm not sure", chosen instead of a date or a number. */
+  unsure: (screen: string) => `${screen}:unsure`,
 };
 
 /** Plan and free trial carry over between all the plan screens (D27, D28, T27, T28, T29). */
@@ -34,8 +36,9 @@ export const TRIAL = 'trial';
 export type PlanId = 'tracking' | 'monthly' | 'yearly';
 
 export const DEFAULT_BIRTH_YEAR = 1996;
-export const DEFAULT_CYCLE_DAYS = 28;
-export const DEFAULT_PERIOD_DAYS = 5;
+/** Where the number wheels rest at first. Never saved unless the user chooses them. */
+export const START_CYCLE_DAYS = 28;
+export const START_PERIOD_DAYS = 5;
 
 type Ctx = {
   answers: Answers;
@@ -86,6 +89,10 @@ const accountReady = ({ input }: Fields) =>
   input(0).length >= MIN_PASSWORD && !!input(1).trim() && !!input(2).trim() && EMAIL.test(input(3).trim());
 const codeReady = ({ input }: Fields) => new RegExp(`^\\d{${MIN_CODE},}$`).test(input(0).trim());
 
+/** Questions the chart depends on: a date or a number, or "I'm not sure". */
+const dated = (screen: string) => ({ answers }: Fields) => !!answers[keys.date(screen)] || !!answers[keys.unsure(screen)];
+const counted = (screen: string) => ({ answers }: Fields) => answers[keys.number(screen, 0)] !== undefined || !!answers[keys.unsure(screen)];
+
 /** Steps that can't be skipped: the screen's way forward stays off (40%) until this is true. */
 const REQUIRED: Record<string, (f: Fields) => boolean> = {
   'New1 Privacy Policy': ({ answers }) => !!answers[keys.check('New1 Privacy Policy', 0)],
@@ -95,6 +102,15 @@ const REQUIRED: Record<string, (f: Fields) => boolean> = {
   'D2 Login Page': ({ input }) => EMAIL.test(input(0).trim()) && !!input(1),
   'New 2 Email Verification 1 Main': codeReady,
   'T31 Email Verification 1': codeReady,
+  'D11 Goals': ({ answers }) => !!(answers[keys.pick('D11 Goals')] as string[] | undefined)?.length,
+  'D14  Period date': dated('D14  Period date'),
+  'T6 Tracking Only D14': dated('T6 Tracking Only D14'),
+  'SQ7 Postpartum 2': dated('SQ7 Postpartum 2'),
+  'SQ16 Preg 2': dated('SQ16 Preg 2'),
+  'D15 Period days': counted('D15 Period days'),
+  'D16 How long': counted('D16 How long'),
+  'T7 Tracking Only D15': counted('T7 Tracking Only D15'),
+  'T8 Tracking Only D16': counted('T8 Tracking Only D16'),
 };
 
 export function canLeave(screen: string, answers: Answers) {

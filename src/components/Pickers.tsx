@@ -1,10 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, Text, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from 'react-native';
+import { Platform, Pressable, ScrollView, Text, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from 'react-native';
 import type { Box } from '../types';
 import { boxStyle, useScale } from '../scale';
 import { colors, fonts } from '../theme';
 import { ArrowButton } from './ArrowButton';
-import { FigmaButton } from './Buttons';
 import { Tap } from './Tap';
 
 const MONTHS = ['JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE', 'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'];
@@ -46,20 +45,18 @@ export function DateField({ b, value }: { b: Box; value?: DateValue }) {
   );
 }
 
-/** Figma "Date Picker" (302x314): month header with arrows, weekday row, day grid and a SAVE button. */
+/** Figma "Date Picker" (302x272): month header with arrows, weekday row and day grid. */
 export function DatePicker({
   b,
   value,
   range,
   onChange,
-  onSave,
 }: {
   b: Box;
   value?: DateValue;
   /** Days that can be picked: up to today, or from today on. */
   range?: 'past' | 'future';
   onChange: (v: DateValue) => void;
-  onSave?: () => void;
 }) {
   const s = useScale();
   const now = new Date();
@@ -151,7 +148,6 @@ export function DatePicker({
           </Text>
         ))}
         {cells}
-        <FigmaButton kind="Button / Save" b={[107, 262, 88, 42]} label="SAVE" disabled={!value} onPress={onSave} />
       </View>
     </View>
   );
@@ -190,12 +186,14 @@ const YEAR_CARD: WheelLook = {
 
 /**
  * A scrolling number wheel. The selected value sits on a light band; neighbours fade out.
+ * With no `value` nothing is chosen yet: it rests on `start`, all gray and without the band.
  */
 export function NumberPicker({
   b,
   min,
   max,
   value,
+  start = min,
   onChange,
   label,
   look = 'number',
@@ -203,7 +201,9 @@ export function NumberPicker({
   b: Box;
   min: number;
   max: number;
-  value: number;
+  value?: number;
+  /** Where the wheel rests until a number is chosen. */
+  start?: number;
   onChange: (v: number) => void;
   label?: string;
   look?: 'number' | 'year';
@@ -212,22 +212,43 @@ export function NumberPicker({
   const L = look === 'year' ? YEAR_CARD : NUMBER_CARD;
   const ROW = L.row;
   const ref = useRef<ScrollViewInstance>(null);
-  const [live, setLive] = useState(value);
+  const [live, setLive] = useState(value ?? start);
+  const [dragging, setDragging] = useState(false);
+  const chosen = value !== undefined || dragging;
+  // iOS also reports an end of scrolling for the wheel's own first move to `start`, and again when the
+  // screen is left: only a finger counts, and not one from before the choice was cleared ("I'm not sure").
+  const touched = useRef(false);
+  useEffect(() => {
+    if (value === undefined) touched.current = false;
+  }, [value]);
+  const webSettle = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const pad = (L.inner.h - ROW) / 2;
   useEffect(() => {
-    const t = setTimeout(() => ref.current?.scrollTo({ y: (value - min) * ROW * s, animated: false }), 0);
-    return () => clearTimeout(t);
+    const t = setTimeout(() => ref.current?.scrollTo({ y: (live - min) * ROW * s, animated: false }), 0);
+    return () => {
+      clearTimeout(t);
+      clearTimeout(webSettle.current);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const indexOf = (y: number) => Math.max(min, Math.min(max, min + Math.round(y / (ROW * s))));
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    // A browser sends the wheel back to the top when its screen is hidden: not a choice.
+    if (Platform.OS === 'web' && !e.nativeEvent.layoutMeasurement.height) return;
     const v = indexOf(e.nativeEvent.contentOffset.y);
     if (v !== live) setLive(v);
+    // Browsers don't say when a scroll ends. The wheel's own first move to `start` is not a choice.
+    if (Platform.OS === 'web' && (v !== live || value !== undefined)) {
+      clearTimeout(webSettle.current);
+      if (v !== value) webSettle.current = setTimeout(() => onChange(v), 150);
+    }
   };
   const settle = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    setDragging(false);
+    if (!touched.current) return;
     const v = indexOf(e.nativeEvent.contentOffset.y);
     setLive(v);
-    onChange(v);
+    if (v !== value) onChange(v);
   };
   const select = (v: number) => {
     ref.current?.scrollTo({ y: (v - min) * ROW * s, animated: true });
@@ -237,8 +258,8 @@ export function NumberPicker({
   const items = [];
   for (let v = min; v <= max; v++) {
     const dist = Math.abs(v - live);
-    const selected = dist === 0;
-    const opacity = selected ? 1 : dist === 1 ? 0.5 : dist === 2 ? 0.3 : 0.15;
+    const selected = dist === 0 && chosen;
+    const opacity = selected ? 1 : dist <= 1 ? 0.5 : dist === 2 ? 0.3 : 0.15;
     const f = selected ? L.selected : L.other;
     items.push(
       <Pressable key={v} onPress={() => select(v)} style={{ height: ROW * s, alignItems: 'center', justifyContent: 'center' }}>
@@ -253,10 +274,10 @@ export function NumberPicker({
       accessible
       accessibilityRole="adjustable"
       accessibilityLabel={label}
-      accessibilityValue={{ text: String(live) }}
+      accessibilityValue={{ text: chosen ? String(live) : 'Not chosen' }}
       accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
       onAccessibilityAction={(e) =>
-        select(Math.max(min, Math.min(max, live + (e.nativeEvent.actionName === 'increment' ? 1 : -1))))
+        select(chosen ? Math.max(min, Math.min(max, live + (e.nativeEvent.actionName === 'increment' ? 1 : -1))) : live)
       }
       style={[
         boxStyle(b, s),
@@ -288,6 +309,7 @@ export function NumberPicker({
             top: (pad - (L.band.h - ROW) / 2) * s,
             height: L.band.h * s,
             backgroundColor: L.band.color,
+            opacity: chosen ? 1 : 0,
           }}
         />
         <ScrollView
@@ -295,6 +317,10 @@ export function NumberPicker({
           showsVerticalScrollIndicator={false}
           snapToInterval={ROW * s}
           decelerationRate="fast"
+          onScrollBeginDrag={() => {
+            touched.current = true;
+            setDragging(true);
+          }}
           onScroll={onScroll}
           scrollEventThrottle={16}
           onMomentumScrollEnd={settle}
