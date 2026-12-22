@@ -9,7 +9,7 @@ export const PROGRESS_SEGMENTS = 31;
  * Figma "Progress Bar" (279.4 x 45.8, white 5 stroke, r22.9).
  * Segments 1..step are filled purple and segment `step` is yellow.
  */
-export function ProgressBar({ step, x = 112, y = 34.1 }: { step: number; x?: number; y?: number }) {
+export function ProgressBar({ step, x = 106, y = 34.1 }: { step: number; x?: number; y?: number }) {
   const s = useScale();
   const current = Math.max(0, Math.min(PROGRESS_SEGMENTS, Math.round(step)));
   const segs = [];

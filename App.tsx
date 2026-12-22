@@ -3,14 +3,15 @@ import { Platform, View } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useFonts } from 'expo-font';
-import { Lato_400Regular } from '@expo-google-fonts/lato';
+import { Lato_400Regular, Lato_700Bold } from '@expo-google-fonts/lato';
 import * as SplashScreen from 'expo-splash-screen';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ROUTES, SCREENS } from './src/data/screens';
-import { EXIT, SPANISH_START, START, TOURS } from './src/navigation/flow';
+import { EXIT, JOURNEY_DATA, SPANISH_START, START, TOURS } from './src/navigation/flow';
 import { SpecScreen } from './src/screens/SpecScreen';
 import { TourScreen } from './src/screens/TourScreen';
 import { AppHomeScreen } from './src/screens/AppHomeScreen';
+import { JourneyDataScreen } from './src/screens/JourneyDataScreen';
 import { AnswersProvider } from './src/state/answers';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -37,6 +38,7 @@ export default function App() {
     'Cocon-Bold': require('./assets/fonts/Cocon-Bold.otf'),
     'Cocon-Regular': require('./assets/fonts/Cocon-Regular.otf'),
     Lato_400Regular,
+    Lato_700Bold,
   });
   const onLayout = useCallback(() => {
     if (loaded || error) SplashScreen.hideAsync().catch(() => {});
@@ -49,14 +51,15 @@ export default function App() {
       <AnswersProvider>
         <View style={{ flex: 1 }} onLayout={onLayout}>
           <NavigationContainer>
-            <Stack.Navigator initialRouteName={initialRoute()} screenOptions={{ headerShown: false, animation: 'slide_from_right' }}>
+            <Stack.Navigator initialRouteName={initialRoute()} screenOptions={{ headerShown: false, animation: 'slide_from_right', statusBarStyle: 'dark' }}>
               {SCREENS.map((s) => (
                 <Stack.Screen key={s.id} name={s.id} component={SpecScreen} />
               ))}
               {TOURS.map((t) => (
                 <Stack.Screen key={t.route} name={t.route} component={TourScreen} />
               ))}
-              <Stack.Screen name={EXIT} component={AppHomeScreen} options={{ gestureEnabled: false }} />
+              <Stack.Screen name={EXIT} component={AppHomeScreen} options={{ gestureEnabled: false, statusBarStyle: 'light' }} />
+              <Stack.Screen name={JOURNEY_DATA} component={JourneyDataScreen} />
             </Stack.Navigator>
           </NavigationContainer>
         </View>

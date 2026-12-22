@@ -37,9 +37,15 @@ npx eas-cli@latest submit --platform ios --profile production
   - Text, Code and overlay inputs
   - Buttons, Info Card, Plan Card, Free Trial Toggle
   - Date Field, Date Picker, number and year wheels
+  - Answer cards drawn as artwork (`Pick`) and the live offer timer (`Countdown`)
+  - `Tap` is used for every button; text and pictures never take taps themselves
 - **Routing** comes from the prototype links in `screens.json`, plus `src/navigation/flow.ts`, which implements the Dev Mode notes:
   - Branches by age on D7, and by answers on SQ5, SQ10 PM 2, Spouse End and SQ20
+  - Steps that can't be skipped (Privacy, Terms, account form, login, email code)
+  - The plan and free trial, which carry over between the plan screens
   - Exits to the app
   - The three tours (Main, Spanish, Tracking)
   - Spanish-locale users start at the Spanish tour
+- **Reviewing the data (test version).** On the last screen, **View Chart** opens `src/screens/JourneyDataScreen.tsx`: the journey's name and every answer as it would be saved in the user profile. The fields are listed in `src/data/journey.ts` and follow the DATA FIELDS column of the PeakDay Onboarding Master Sheet. **Home** asks first, then clears the answers and starts again.
+- **Privacy Policy and Terms** are sample text for testing (`src/data/legal.ts`). Replace both before release.
 - **Assets:** illustrations are in `assets/images` (3x PNG). Tour screens and the app home are in `assets/tours`. Fonts are in `assets/fonts` (Cocon) plus Lato via `@expo-google-fonts/lato`.

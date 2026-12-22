@@ -1,44 +1,66 @@
 import React, { useCallback, useRef, useState } from 'react';
-import { Image, View, type ViewStyle } from 'react-native';
+import { Image, Keyboard, Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { Tap } from '../components/Tap';
 import { ResendCode } from '../components/ResendCode';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { ParamListBase } from '@react-navigation/native';
-import { StatusBar } from 'expo-status-bar';
 import type { CompEl, El, InputEl, RectEl, ScreenSpec } from '../types';
 import { SCREEN_BY_ID, ROUTES } from '../data/screens';
 import { IMAGES } from '../data/images';
+import { center, startsOn, textBeside, textOf, toggleDefault, TOGGLES } from '../data/reading';
 import { boxStyle, minHitSlop, useScale } from '../scale';
+import { colors, fonts } from '../theme';
 import { Canvas } from '../components/Canvas';
 import { Header } from '../components/Header';
 import { ArrowButton } from '../components/ArrowButton';
 import { FigmaText } from '../components/FigmaText';
 import { AnswerOption, Checkbox, DidYouKnowToggle, RadioButton, TrueFalseToggle, YesNoToggle } from '../components/Choices';
+import { CountrySelect } from '../components/CountrySelect';
+import { deviceCountry } from '../data/countries';
 import { CodeField, OverlayField, TextField } from '../components/Inputs';
 import { FigmaButton } from '../components/Buttons';
 import { FreeTrialToggle, InfoCard, PlanCard } from '../components/Cards';
+import { NotSureButton } from '../components/NotSureButton';
+import { Pick } from '../components/Pick';
+import { Countdown } from '../components/Countdown';
+import { LegalText } from '../components/LegalText';
 import { DateField, DatePicker, NumberPicker, type DateValue } from '../components/Pickers';
 import { useAnswers } from '../state/answers';
-import { DEFAULT_BIRTH_YEAR, EXIT, EXIT_BUTTONS, keys, resolveNext } from '../navigation/flow';
+import {
+  canLeave,
+  DATE_RANGE,
+  DEFAULT_BIRTH_YEAR,
+  EXIT,
+  EXIT_BUTTONS,
+  fieldError,
+  fillName,
+  keys,
+  PLAN,
+  resolveNext,
+  shownName,
+  START_CYCLE_DAYS,
+  START_PERIOD_DAYS,
+  TRIAL,
+} from '../navigation/flow';
 
 type Props = NativeStackScreenProps<ParamListBase, string>;
 
-const TOGGLES = new Set(['Yes No Toggle', 'Yes No Toggle 2', 'Button / Did You Know', 'True False Toggle']);
-const DEFAULT_DATE: DateValue = { y: 2026, m: 5, d: 15 };
-
-function toggleDefault(c: string) {
-  if (c === 'Button / Did You Know') return 'knew';
-  if (c === 'True False Toggle') return 'false';
-  return 'yes';
-}
-
-function center(b: number[]) {
-  return [b[0] + b[2] / 2, b[1] + b[3] / 2];
-}
+/** "None of these" / "None of the above": can't be combined with other answers. */
+const NONE = /^none of/i;
 
 function contains(outer: number[], p: number[]) {
   return p[0] >= outer[0] && p[0] <= outer[0] + outer[2] && p[1] >= outer[1] && p[1] <= outer[1] + outer[3];
+}
+
+/** What a drawn button says: the text on it, for screen readers. */
+function textIn(els: El[], b: number[]) {
+  return els
+    .filter((e) => e.t === 'text' && contains(b, center(e.b)))
+    // Reading order: left to right when side by side, else top to bottom.
+    .sort((p, q) => (p.b[1] < q.b[1] + q.b[3] && q.b[1] < p.b[1] + p.b[3] ? p.b[0] - q.b[0] : p.b[1] - q.b[1]))
+    .map(textOf)
+    .join('. ');
 }
 
 /** Shapes exported as vectors carry no radius; cards and pills in this file are rounded. */
@@ -86,7 +108,6 @@ export function SpecScreen({ route, navigation }: Props) {
   if (!spec) return null;
   return (
     <Canvas background={spec.fill ?? '#ffffff'}>
-      <StatusBar style="dark" />
       <ScreenBody spec={spec} navigation={navigation} />
     </Canvas>
   );
@@ -111,6 +132,7 @@ function ScreenBody({ spec, navigation }: { spec: ScreenSpec; navigation: Props[
 
   const go = (target?: string) => {
     if (!target || leaving.current) return;
+    Keyboard.dismiss();
     if (target === 'BACK') {
       if (navigation.canGoBack()) {
         leaving.current = true;
@@ -128,12 +150,12 @@ function ScreenBody({ spec, navigation }: { spec: ScreenSpec; navigation: Props[
 
   // ----- per-screen groups -----
   const radios = els.map((e, i) => ({ e, i })).filter((x) => x.e.t === 'comp' && x.e.c === 'Radio Button');
-  const radioDefault = Math.max(0, radios.findIndex((x) => (x.e as CompEl).v === 'State=Selected'));
+  const radioDefault = Math.max(0, radios.findIndex((x) => startsOn(x.e)));
   const radioValue = (answers[keys.radio(id)] as number | undefined) ?? radioDefault;
 
   const options = els.map((e, i) => ({ e, i })).filter((x) => x.e.t === 'comp' && x.e.c === 'Answer Option');
   const linkedOptions = options.filter((x) => x.e.go);
-  const linkedDefault = Math.max(0, linkedOptions.findIndex((x) => (x.e as CompEl).v === 'State=Selected'));
+  const linkedDefault = Math.max(0, linkedOptions.findIndex((x) => startsOn(x.e)));
   const linkedValue = (answers[keys.choice(id)] as number | undefined) ?? linkedDefault;
 
   const toggles = els.map((e, i) => ({ e, i })).filter((x) => x.e.t === 'comp' && TOGGLES.has(x.e.c));
@@ -143,8 +165,31 @@ function ScreenBody({ spec, navigation }: { spec: ScreenSpec; navigation: Props[
     return (answers[keys.toggle(id, n)] as string | undefined) ?? toggleDefault((t.e as CompEl).c);
   };
 
-  const plans = els.map((e, i) => ({ e, i })).filter((x) => x.e.t === 'comp' && x.e.c === 'Plan Card');
-  const planValue = answers[keys.plan(id)] as number | undefined;
+
+  // Rows that hold a radio button: the whole row is the button, and Next follows the row picked last.
+  const rowOf = (n: number) => els.find((r) => r.t === 'row' && radios[n] && contains(r.b, center(radios[n].e.b)));
+
+  /** Answer Options without a link: one answer or several, as the screen says. */
+  const openOptions = options.filter((x) => !x.e.go);
+  const optionOn = (o: { e: El; i: number }) => {
+    // SQ5 "Other" belongs to the radio buttons above it.
+    if (id === 'SQ5 Student Q1') return radioValue === -1;
+    return (answers[keys.option(id, o.i)] as boolean | undefined) ?? startsOn(o.e);
+  };
+  const pressOption = (o: { e: El; i: number }) => {
+    if (id === 'SQ5 Student Q1') return setAnswer(keys.radio(id), -1);
+    const on = spec.single ? true : !optionOn(o);
+    const isNone = (x: { e: El }) => NONE.test((x.e as CompEl).tx?.Label ?? '');
+    for (const x of openOptions) {
+      if (x.i === o.i) setAnswer(keys.option(id, x.i), on);
+      else if (on && (spec.single || isNone(o) || isNone(x))) setAnswer(keys.option(id, x.i), false);
+      else setAnswer(keys.option(id, x.i), optionOn(x));
+    }
+  };
+
+  const visited = (name: string) => navigation.getState().routes.some((r) => r.name === name);
+  const name = shownName(answers, id, visited);
+  const ready = canLeave(id, answers);
 
   const screenText = els
     .filter((e) => e.t === 'text')
@@ -152,10 +197,10 @@ function ScreenBody({ spec, navigation }: { spec: ScreenSpec; navigation: Props[
     .join(' ')
     .toLowerCase();
 
-  const ctx = { answers, toggle: toggleValue, radio: () => radioValue };
+  const ctx = { answers, toggle: toggleValue, radio: () => radioValue, visited };
 
   const onNext = (el: El) => {
-    const fallback = linkedOptions.length ? linkedOptions[linkedValue]?.e.go : el.go ?? spec.go;
+    const fallback = (linkedOptions.length ? linkedOptions[linkedValue]?.e.go : rowOf(radioValue)?.go) ?? el.go;
     go(resolveNext(id, ctx, fallback));
   };
 
@@ -164,19 +209,21 @@ function ScreenBody({ spec, navigation }: { spec: ScreenSpec; navigation: Props[
     if (el.go) return el.go;
     if (EXIT_BUTTONS[id]) return EXIT;
     if (el.c === 'Button / View All Plans') return 'T28 Payment Plans';
-    if (el.c === 'Button / Save') {
-      const next = els.find((e) => e.t === 'next');
-      return next ? resolveNext(id, ctx, next.go ?? spec.go) : undefined;
-    }
+    if (el.c === 'Button / Save') return saveTarget();
     return undefined;
   };
 
-  const date = (answers[keys.date(id)] as DateValue | undefined) ?? DEFAULT_DATE;
+  /** Save moves on, like Next. */
+  function saveTarget() {
+    const next = els.find((e) => e.t === 'next');
+    return next ? resolveNext(id, ctx, next.go) : undefined;
+  }
+
+  const date = answers[keys.date(id)] as DateValue | undefined;
 
   let inputN = 0;
   let checkN = 0;
   let numberN = 0;
-  let trialN = 0;
 
   const render = (el: El, i: number) => {
     switch (el.t) {
@@ -194,19 +241,30 @@ function ScreenBody({ spec, navigation }: { spec: ScreenSpec; navigation: Props[
             </Tap>
           );
         }
+        if (typeof el.s === 'string' && el.s.includes('<<Name>>')) {
+          // Names are longer or shorter than the placeholder: use the full line.
+          return <FigmaText key={i} b={[el.b[0], el.b[1], 414 - 2 * el.b[0], el.b[3]]} s={fillName(el.s, name)} f={el.f} al={el.al} opacity={el.op} />;
+        }
         return <FigmaText key={i} b={el.b} s={el.s} f={el.f} al={el.al} opacity={el.op} />;
       case 'img': {
         const img = (
           <Image
             source={IMAGES[el.a]}
             resizeMode="stretch"
-            style={[el.go ? { width: '100%', height: '100%' } : boxStyle(el.b, s), { opacity: el.op }]}
+            style={{ width: '100%', height: '100%', opacity: el.op }}
             accessibilityIgnoresInvertColors
           />
         );
-        if (!el.go) return React.cloneElement(img, { key: i });
+        if (!el.go) {
+          // Pictures never take taps: many have large see-through edges that reach over other buttons.
+          return (
+            <View key={i} pointerEvents="none" style={boxStyle(el.b, s)}>
+              {img}
+            </View>
+          );
+        }
         return (
-          <Tap key={i} navigates hitSlop={minHitSlop(el.b, s)} onPress={() => go(el.go)} style={boxStyle(el.b, s)} accessibilityRole="button">
+          <Tap key={i} navigates hitSlop={minHitSlop(el.b, s)} disabled={!!el.submit && !ready} onPress={() => go(el.go)} style={boxStyle(el.b, s)} accessibilityRole="button" accessibilityLabel={textIn(els, el.b)}>
             {img}
           </Tap>
         );
@@ -215,17 +273,40 @@ function ScreenBody({ spec, navigation }: { spec: ScreenSpec; navigation: Props[
       case 'oval':
         return <View key={i} pointerEvents="none" style={rectStyle(el, s)} />;
       case 'hit':
-        return <Tap key={i} navigates shade={12 * s} shrink={false} hitSlop={minHitSlop(el.b, s)} accessibilityRole="button" onPress={() => go(el.go)} style={boxStyle(el.b, s)} />;
-      case 'row':
+        return <Tap key={i} navigates shade={(el.rad ?? 12) * s} shrink={false} hitSlop={minHitSlop(el.b, s)} accessibilityRole="button" accessibilityLabel={textIn(els, el.b)} onPress={() => go(el.go)} style={boxStyle(el.b, s)} />;
+      case 'pick': {
+        const k = el.plan ? PLAN : keys.pick(id);
+        const picked = answers[k] as string | string[] | undefined;
+        const list = Array.isArray(picked) ? picked : picked ? [picked] : [];
+        const on = list.includes(el.v);
+        return (
+          <Pick
+            key={i}
+            b={el.b}
+            label={el.label}
+            multi={!!el.multi}
+            tag={!!el.plan}
+            selected={on}
+            onPress={() => setAnswer(k, !el.multi ? el.v : on ? list.filter((v) => v !== el.v) : [...list.filter((v) => v !== el.not), el.v])}
+          />
+        );
+      }
+      case 'timer':
+        return <Countdown key={i} b={el.b} />;
+      case 'legal':
+        return <LegalText key={i} b={el.b} doc={el.doc} />;
+      case 'row': {
+        const n = radios.findIndex((r) => contains(el.b, center(r.e.b)));
         return (
           <Tap
             key={i}
             navigates
             shade={14 * s}
             shrink={false}
-            accessibilityRole="button"
+            accessibilityRole={n >= 0 ? 'radio' : 'button'}
+            accessibilityState={n >= 0 ? { selected: radioValue === n } : undefined}
+            accessibilityLabel={textIn(els, el.b)}
             onPress={() => {
-              const n = radios.findIndex((r) => contains(el.b, center(r.e.b)));
               if (n >= 0) setAnswer(keys.radio(id), n);
               setAnswer(keys.choice(id), el.go);
               setTimeout(() => go(el.go), 120);
@@ -233,9 +314,10 @@ function ScreenBody({ spec, navigation }: { spec: ScreenSpec; navigation: Props[
             style={boxStyle(el.b, s)}
           />
         );
+      }
       case 'next':
         return (
-          <ArrowButton key={i} direction="next" x={el.b[0]} y={el.b[1]} disabled={!!el.dis} onPress={() => onNext(el)} />
+          <ArrowButton key={i} direction="next" x={el.b[0]} y={el.b[1]} disabled={!!el.dis || !ready} onPress={() => onNext(el)} />
         );
       case 'back':
         return <ArrowButton key={i} direction="back" x={el.b[0]} y={el.b[1]} onPress={() => go('BACK')} />;
@@ -258,6 +340,9 @@ function ScreenBody({ spec, navigation }: { spec: ScreenSpec; navigation: Props[
         overlay={el.overlay}
         value={value}
         secure={el.ph === 'PASSWORD'}
+        eye={!!el.eye}
+        left={el.al === 'L'}
+        error={fieldError(id, el.ph, value)}
         onChangeText={(v) => setAnswer(k, v)}
       />
     );
@@ -268,7 +353,15 @@ function ScreenBody({ spec, navigation }: { spec: ScreenSpec; navigation: Props[
     switch (el.c) {
       case 'Radio Button': {
         const n = radios.findIndex((r) => r.i === i);
-        return <RadioButton key={i} b={el.b} selected={radioValue === n} onPress={() => setAnswer(keys.radio(id), n)} />;
+        const dot = <RadioButton key={i} b={el.b} selected={radioValue === n} label={textBeside(els, el.b)} onPress={() => setAnswer(keys.radio(id), n)} />;
+        // Inside a row, the row is the button.
+        return rowOf(n) ? (
+          <View key={i} pointerEvents="none" aria-hidden style={StyleSheet.absoluteFill}>
+            {dot}
+          </View>
+        ) : (
+          dot
+        );
       }
       case 'Answer Option': {
         if (el.go) {
@@ -277,8 +370,12 @@ function ScreenBody({ spec, navigation }: { spec: ScreenSpec; navigation: Props[
             <AnswerOption
               key={i}
               b={el.b}
+              dot={el.dot}
+              text={el.lb}
+              size={el.sz}
               label={label}
               selected={linkedValue === n}
+              single
               navigates
               onPress={() => {
                 setAnswer(keys.choice(id), n);
@@ -287,9 +384,8 @@ function ScreenBody({ spec, navigation }: { spec: ScreenSpec; navigation: Props[
             />
           );
         }
-        const k = keys.option(id, i);
-        const selected = (answers[k] as boolean | undefined) ?? el.v === 'State=Selected';
-        return <AnswerOption key={i} b={el.b} label={label} selected={selected} onPress={() => setAnswer(k, !selected)} />;
+        const single = !!spec.single || id === 'SQ5 Student Q1';
+        return <AnswerOption key={i} b={el.b} dot={el.dot} text={el.lb} size={el.sz} label={label} single={single} selected={optionOn({ e: el, i })} onPress={() => pressOption({ e: el, i })} />;
       }
       case 'Yes No Toggle':
       case 'Yes No Toggle 2': {
@@ -333,7 +429,7 @@ function ScreenBody({ spec, navigation }: { spec: ScreenSpec; navigation: Props[
       case 'Checkbox': {
         const k = keys.check(id, checkN++);
         const checked = !!answers[k];
-        return <Checkbox key={i} b={el.b} checked={checked} onPress={() => setAnswer(k, !checked)} />;
+        return <Checkbox key={i} b={el.b} checked={checked} label={textBeside(els, el.b)} onPress={() => setAnswer(k, !checked)} />;
       }
       case 'Text Input': {
         const k = keys.input(id, inputN++);
@@ -347,6 +443,11 @@ function ScreenBody({ spec, navigation }: { spec: ScreenSpec; navigation: Props[
           />
         );
       }
+      case 'Country Select': {
+        // Starts with the country of the phone's region setting.
+        const k = keys.input(id, inputN++);
+        return <CountrySelect key={i} b={el.b} value={(answers[k] as string | undefined) ?? deviceCountry()} onChange={(v) => setAnswer(k, v)} />;
+      }
       case 'Text Input / Code': {
         const k = keys.input(id, inputN++);
         return (
@@ -356,41 +457,82 @@ function ScreenBody({ spec, navigation }: { spec: ScreenSpec; navigation: Props[
       case 'Info Card':
         return <InfoCard key={i} b={el.b} text={el.tx?.Text ?? ''} />;
       case 'Plan Card': {
-        const n = plans.findIndex((p) => p.i === i);
+        const featured = (el.v ?? '').includes('Featured');
+        const plan = featured ? 'yearly' : 'monthly';
         return (
           <PlanCard
             key={i}
             b={el.b}
-            featured={(el.v ?? '').includes('Featured')}
-            selected={planValue === n}
+            featured={featured}
+            selected={answers[PLAN] === plan}
             tx={el.tx ?? {}}
-            onPress={() => setAnswer(keys.plan(id), n)}
+            onPress={() => setAnswer(PLAN, plan)}
           />
         );
       }
       case 'Free Trial Toggle': {
-        const k = keys.trial(id, trialN++);
-        const on = (answers[k] as boolean | undefined) ?? (el.v ?? '').includes('On');
-        return <FreeTrialToggle key={i} b={el.b} on={on} tx={el.tx ?? {}} onToggle={() => setAnswer(k, !on)} />;
+        // Off until the user turns it on, then the same on every plan screen.
+        const on = !!answers[TRIAL];
+        return <FreeTrialToggle key={i} b={el.b} on={on} tx={el.tx ?? {}} onToggle={() => setAnswer(TRIAL, !on)} />;
       }
       case 'Date Field':
         return <DateField key={i} b={el.b} value={date} />;
       case 'Date Picker':
-        return <DatePicker key={i} b={el.b} value={date} onChange={(v) => setAnswer(keys.date(id), v)} />;
-      case 'Number Picker Card': {
-        const k = keys.number(id, numberN++);
-        const cycle = screenText.includes('between') || screenText.includes('cycle');
-        const [min, max, def] = cycle ? [15, 60, 28] : [1, 15, 5];
+        return <DatePicker key={i} b={el.b} value={date} range={DATE_RANGE[id]} onChange={(v) => {
+          setAnswer(keys.date(id), v);
+          setAnswer(keys.unsure(id), false);
+        }} />;
+      case 'Not Sure Button':
         return (
-          <NumberPicker
+          <NotSureButton
             key={i}
             b={el.b}
-            min={min}
-            max={max}
-            value={(answers[k] as number | undefined) ?? def}
-            onChange={(v) => setAnswer(k, v)}
-            label={cycle ? 'Days between periods' : 'Days of period'}
+            selected={!!answers[keys.unsure(id)]}
+            onPress={() => {
+              setAnswer(keys.unsure(id), true);
+              setAnswer(keys.date(id), undefined);
+              setAnswer(keys.number(id, 0), undefined);
+            }}
           />
+        );
+      case 'Number Picker Card': {
+        const k = keys.number(id, numberN++);
+        const value = answers[k] as number | undefined;
+        const cycle = screenText.includes('between') || screenText.includes('cycle');
+        const [min, max, start] = cycle ? [15, 60, START_CYCLE_DAYS] : [1, 15, START_PERIOD_DAYS];
+        return (
+          <React.Fragment key={i}>
+            <NumberPicker
+              b={el.b}
+              min={min}
+              max={max}
+              value={value}
+              start={start}
+              onChange={(v) => {
+                setAnswer(k, v);
+                setAnswer(keys.unsure(id), false);
+              }}
+              label={cycle ? 'Days between periods' : 'Days of period'}
+            />
+            {value === undefined && (
+              <Text
+                allowFontScaling={false}
+                style={{
+                  position: 'absolute',
+                  left: el.b[0] * s,
+                  top: (el.b[1] + el.b[3] + 12) * s,
+                  width: el.b[2] * s,
+                  textAlign: 'center',
+                  fontFamily: fonts.lato,
+                  fontSize: 15 * s,
+                  lineHeight: 18 * s,
+                  color: colors.ink,
+                }}
+              >
+                Scroll or tap to choose a number
+              </Text>
+            )}
+          </React.Fragment>
         );
       }
       case 'Year Picker': {
@@ -420,6 +562,7 @@ function ScreenBody({ spec, navigation }: { spec: ScreenSpec; navigation: Props[
               b={el.b}
               label={label}
               navigates={!!target && !waits}
+              disabled={!ready}
               loading={saving === i}
               onPress={() => {
                 if (!target) return;
@@ -440,9 +583,9 @@ function ScreenBody({ spec, navigation }: { spec: ScreenSpec; navigation: Props[
       {spec.bg && spec.bgb && (
         <Image source={IMAGES[spec.bg]} resizeMode="stretch" style={boxStyle(spec.bgb, s)} accessibilityIgnoresInvertColors />
       )}
-      {spec.go && (
-        // Prototype "on tap" on the whole frame.
-        <Tap navigates shrink={false} accessibilityLabel="Continue" onPress={() => go(spec.go)} style={boxStyle([0, 0, 414, 896], s)} />
+      {els.some((e) => e.t === 'input' || (e.t === 'comp' && e.c.startsWith('Text Input'))) && (
+        // Tapping outside a field closes the keyboard.
+        <Pressable accessible={false} style={StyleSheet.absoluteFill} onPress={Keyboard.dismiss} />
       )}
       {els.map(render)}
       {spec.header && (
