@@ -4,13 +4,6 @@ import type { CompEl, El } from '../types';
 
 export const TOGGLES = new Set(['Yes No Toggle', 'Yes No Toggle 2', 'Button / Did You Know', 'True False Toggle']);
 
-export function toggleDefault(c: string) {
-  // Nothing is picked until the user taps one.
-  if (c === 'Button / Did You Know') return '';
-  if (c === 'True False Toggle') return 'false';
-  return 'yes';
-}
-
 export const isComp = (e: El, c: string): e is CompEl => e.t === 'comp' && e.c === c;
 export const startsOn = (e: El) => (e as CompEl).v === 'State=Selected';
 

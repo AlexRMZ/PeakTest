@@ -221,169 +221,31 @@ export function Checkbox({
   );
 }
 
-type Segment = { x: number; w: number; color: string };
-type SideLabel = { text: string; x: number; y: number; w: number };
-
 /**
- * Two-option pill used by "Yes No Toggle", "Button / Did You Know" and the PM2 TRUE/FALSE toggle.
- * The highlighted side is the selected one; the design shows the right side selected.
+ * A two-way question (NO / YES, TRUE / FALSE, REALLY? / I KNEW IT!): two separate, equal buttons,
+ * 12 apart. Neither is picked at the start. The picked one fills purple and gets a check.
+ * The words were approved by the company and come from Figma: don't change them.
  */
-function SegmentToggle({
+export function PairButtons<V extends string>({
   b,
-  width,
-  height,
-  track,
-  stroke,
-  highlight,
-  left,
-  right,
-  fontSize,
+  options,
+  size,
   value,
   onChange,
 }: {
   b: Box;
-  width: number;
-  height: number;
-  track: string;
-  stroke: number;
-  highlight: Segment[];
-  left: SideLabel;
-  right: SideLabel;
-  fontSize: number;
-  value: "left" | "right";
-  onChange: (v: "left" | "right") => void;
-}) {
-  const s = useScale();
-  const k = (b[2] / width) * s;
-  const segs =
-    value === "right"
-      ? highlight
-      : highlight.map((h) => ({ ...h, x: width - h.x - h.w }));
-  const label = (l: SideLabel, side: "left" | "right") => (
-    <Tap
-      key={side}
-      accessibilityRole="radio"
-      accessibilityState={{ selected: value === side }}
-      accessibilityLabel={l.text}
-      haptic="selection"
-      shrink={false}
-      onPress={() => onChange(side)}
-      style={{
-        position: "absolute",
-        left: side === "left" ? 0 : (width / 2) * k,
-        top: 0,
-        width: (width / 2) * k,
-        height: height * k,
-      }}
-    />
-  );
-  return (
-    <View style={[boxStyle(b, s)]}>
-      <View
-        style={{
-          position: "absolute",
-          left: 0,
-          top: 0,
-          width: width * k,
-          height: height * k,
-          borderRadius: (height / 2) * k,
-          backgroundColor: track,
-          borderColor: colors.white,
-          borderWidth: stroke * k,
-          overflow: "hidden",
-        }}
-      />
-      {segs.map((h, i) => (
-        <View
-          key={i}
-          style={{
-            position: "absolute",
-            left: h.x * k,
-            top: 0.4 * k,
-            width: h.w * k,
-            height: (height - 1.5) * k,
-            borderRadius: ((height - 1.5) / 2) * k,
-            backgroundColor: h.color,
-          }}
-        />
-      ))}
-      {[left, right].map((l, i) => (
-        <Text
-          key={i}
-          allowFontScaling={false}
-          style={{
-            position: "absolute",
-            left: (l.x - 4) * k,
-            top: l.y * k,
-            width: (l.w + 8) * k,
-            textAlign: "center",
-            fontFamily: fonts.bold,
-            fontSize: fontSize * k,
-            lineHeight: Math.round(fontSize * 1.25) * k,
-            color: colors.white,
-          }}
-        >
-          {l.text}
-        </Text>
-      ))}
-      {label(left, "left")}
-      {label(right, "right")}
-    </View>
-  );
-}
-
-export function YesNoToggle({
-  b,
-  value,
-  onChange,
-  labels,
-}: {
-  b: Box;
-  value: "no" | "yes";
-  onChange: (v: "no" | "yes") => void;
-  labels?: { no?: string; yes?: string };
-}) {
-  return (
-    <SegmentToggle
-      b={b}
-      width={178.2}
-      height={45.5}
-      track={colors.plum}
-      stroke={2}
-      highlight={[
-        { x: 82.7, w: 94.2, color: colors.lightPurple },
-        { x: 86.8, w: 90.1, color: colors.purple },
-      ]}
-      left={{ text: labels?.no ?? "NO", x: 25.1, y: 5.5, w: 36 }}
-      right={{ text: labels?.yes ?? "YES", x: 110.3, y: 5.1, w: 45 }}
-      fontSize={24}
-      value={value === "yes" ? "right" : "left"}
-      onChange={(v) => onChange(v === "right" ? "yes" : "no")}
-    />
-  );
-}
-
-/**
- * Figma "Button / Did You Know": two separate, equal buttons, 12 apart.
- * Neither is picked at the start. The picked one fills purple and gets a check.
- */
-export function DidYouKnowButtons({
-  b,
-  value,
-  onChange,
-}: {
-  b: Box;
-  value: "really" | "knew" | "";
-  onChange: (v: "really" | "knew") => void;
+  options: readonly [{ value: V; text: string }, { value: V; text: string }];
+  size: number;
+  value: string;
+  onChange: (v: V) => void;
 }) {
   const s = useScale();
   const [x, y, w, h] = b;
   const each = (w - 12) / 2;
   return (
     <>
-      {(["really", "knew"] as const).map((v, i) => {
+      {options.map(({ value: v, text }, i) => {
         const on = value === v;
-        const text = v === "really" ? "REALLY?" : "I KNEW IT!";
         return (
           <Tap
             key={v}
@@ -417,8 +279,8 @@ export function DidYouKnowButtons({
               numberOfLines={1}
               style={{
                 fontFamily: fonts.bold,
-                fontSize: 20 * s,
-                lineHeight: autoLineHeight(20) * s,
+                fontSize: size * s,
+                lineHeight: autoLineHeight(size) * s,
                 color: on ? colors.white : colors.purple,
               }}
             >
@@ -428,34 +290,5 @@ export function DidYouKnowButtons({
         );
       })}
     </>
-  );
-}
-
-export function TrueFalseToggle({
-  b,
-  value,
-  onChange,
-}: {
-  b: Box;
-  value: "true" | "false";
-  onChange: (v: "true" | "false") => void;
-}) {
-  return (
-    <SegmentToggle
-      b={b}
-      width={196}
-      height={45}
-      track={colors.purple}
-      stroke={2.1}
-      highlight={[
-        { x: 97, w: 80, color: "#d179aa" },
-        { x: 99, w: 97, color: colors.plum },
-      ]}
-      left={{ text: "TRUE", x: 20, y: 7, w: 60 }}
-      right={{ text: "FALSE", x: 114, y: 7, w: 68 }}
-      fontSize={24}
-      value={value === "false" ? "right" : "left"}
-      onChange={(v) => onChange(v === "right" ? "false" : "true")}
-    />
   );
 }

@@ -10,7 +10,7 @@ import type { Answers } from '../state/answers';
 import { DEFAULT_BIRTH_YEAR, keys, PLAN, TRIAL } from '../navigation/flow';
 import type { CompEl } from '../types';
 import { countryName, deviceCountry } from './countries';
-import { isComp, startsOn, textBeside, toggleDefault, TOGGLES } from './reading';
+import { isComp, startsOn, textBeside } from './reading';
 import { SCREEN_BY_ID } from './screens';
 
 /** `preset`: the answer was already selected on the screen and the user left it as it was. */
@@ -163,7 +163,7 @@ const GROUPS: Group[] = [
       { key: 'device_upgrade', label: 'Device Upgrade', on: ['T20 New - Device Upgrade'], get: (r) => ({ text: r.next === 'D20  What device' ? 'Premium' : 'Tracking Only' }) },
       { key: 'uses_device', label: 'Uses a Device', on: ['D20  What device'], get: (r) => r.toggle(0) },
       // The list has devices already selected, so it only counts when the answer above is Yes.
-      { key: 'devices', label: 'Device', on: ['D20  What device'], get: (r) => (r.toggle(0).text === 'Yes' ? r.options() : { text: 'None' }) },
+      { key: 'devices', label: 'Device', on: ['D20  What device'], get: (r) => ({ Yes: r.options(), No: { text: 'None' } })[r.toggle(0).text ?? ''] ?? {} },
       { key: 'device_info_email', label: 'Learn About Devices Email', on: ['M18 PeakDay Devices'], get: (r) => r.input(0) },
     ],
   },
@@ -207,11 +207,9 @@ function readerFor(screen: string, path: string[], answers: Answers): Reader {
     input: (n) => text(keys.input(screen, n)),
     checked: () => ({ text: answers[keys.check(screen, 0)] ? 'Agreed' : 'Not agreed' }),
     toggle: (n, words = ['Yes', 'No']) => {
-      const drawn = els.filter((e) => e.t === 'comp' && TOGGLES.has(e.c))[n] as CompEl;
+      // Nothing is picked until the user taps one.
       const set = answers[keys.toggle(screen, n)] as string | undefined;
-      const value = set ?? toggleDefault(drawn.c);
-      if (!value) return {};
-      return { text: ON_WORDS.has(value) ? words[0] : words[1], preset: set === undefined };
+      return { text: set && (ON_WORDS.has(set) ? words[0] : words[1]) };
     },
     options: () => {
       const all = els.map((e, i) => ({ e, i })).filter((x) => isComp(x.e, 'Answer Option'));

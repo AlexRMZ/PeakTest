@@ -42,7 +42,7 @@ export const START_PERIOD_DAYS = 5;
 
 type Ctx = {
   answers: Answers;
-  /** Value of the n-th toggle on this screen (0-based, in layer order), or its design default. */
+  /** Value of the n-th toggle on this screen (0-based, in layer order); '' until one is picked. */
   toggle: (n: number) => string;
   /** 0-based position of the selected radio button on this screen. */
   radio: () => number;
@@ -93,6 +93,10 @@ const codeReady = ({ input }: Fields) => new RegExp(`^\\d{${MIN_CODE},}$`).test(
 const dated = (screen: string) => ({ answers }: Fields) => !!answers[keys.date(screen)] || !!answers[keys.unsure(screen)];
 const counted = (screen: string) => ({ answers }: Fields) => answers[keys.number(screen, 0)] !== undefined || !!answers[keys.unsure(screen)];
 
+/** Two-button questions that decide the next screen: each one needs an answer. */
+const chosen = (screen: string, count = 1) => ({ answers }: Fields) =>
+  Array.from({ length: count }, (_, n) => answers[keys.toggle(screen, n)]).every(Boolean);
+
 /** Steps that can't be skipped: the screen's way forward stays off (40%) until this is true. */
 const REQUIRED: Record<string, (f: Fields) => boolean> = {
   'New1 Privacy Policy': ({ answers }) => !!answers[keys.check('New1 Privacy Policy', 0)],
@@ -109,6 +113,9 @@ const REQUIRED: Record<string, (f: Fields) => boolean> = {
   'T6 Tracking Only D14': dated('T6 Tracking Only D14'),
   'SQ7 Postpartum 2': dated('SQ7 Postpartum 2'),
   'SQ16 Preg 2': dated('SQ16 Preg 2'),
+  'SQ10 PM 2': chosen('SQ10 PM 2', 2),
+  'SQ: Spouse End': chosen('SQ: Spouse End'),
+  'SQ20 - Fertility Coach Medical End': chosen('SQ20 - Fertility Coach Medical End'),
   'D15 Period days': counted('D15 Period days'),
   'D16 How long': counted('D16 How long'),
   'T7 Tracking Only D15': counted('T7 Tracking Only D15'),

@@ -9,14 +9,14 @@ import type { CompEl, El, HitEl, InputEl, RectEl, ScreenSpec } from '../types';
 import { SCREEN_BY_ID, ROUTES } from '../data/screens';
 import { IMAGES } from '../data/images';
 import { rowArea } from '../data/rows';
-import { center, startsOn, textBeside, textOf, toggleDefault, TOGGLES } from '../data/reading';
+import { center, startsOn, textBeside, textOf, TOGGLES } from '../data/reading';
 import { boxStyle, minHitSlop, useScale } from '../scale';
 import { colors, fonts } from '../theme';
 import { Canvas } from '../components/Canvas';
 import { Header } from '../components/Header';
 import { ArrowButton } from '../components/ArrowButton';
 import { FigmaText } from '../components/FigmaText';
-import { AnswerOption, Checkbox, DidYouKnowButtons, RadioButton, TrueFalseToggle, YesNoToggle } from '../components/Choices';
+import { AnswerOption, Checkbox, PairButtons, RadioButton } from '../components/Choices';
 import { CountrySelect } from '../components/CountrySelect';
 import { deviceCountry } from '../data/countries';
 import { CodeField, OverlayField, TextField } from '../components/Inputs';
@@ -163,11 +163,7 @@ function ScreenBody({ spec, navigation }: { spec: ScreenSpec; navigation: Props[
   const linkedValue = (answers[keys.choice(id)] as number | undefined) ?? linkedDefault;
 
   const toggles = els.map((e, i) => ({ e, i })).filter((x) => x.e.t === 'comp' && TOGGLES.has(x.e.c));
-  const toggleValue = (n: number) => {
-    const t = toggles[n];
-    if (!t) return '';
-    return (answers[keys.toggle(id, n)] as string | undefined) ?? toggleDefault((t.e as CompEl).c);
-  };
+  const toggleValue = (n: number) => (answers[keys.toggle(id, n)] as string | undefined) ?? '';
 
 
   // Rows that hold a radio button: the whole row is the button, and Next follows the row picked last.
@@ -423,41 +419,28 @@ function ScreenBody({ spec, navigation }: { spec: ScreenSpec; navigation: Props[
         return <AnswerOption key={i} b={el.b} area={rowArea(els, el)} dot={el.dot} text={el.lb} size={el.sz} label={label} single={single} selected={optionOn({ e: el, i })} onPress={() => pressOption({ e: el, i })} />;
       }
       case 'Yes No Toggle':
-      case 'Yes No Toggle 2': {
+      case 'Yes No Toggle 2':
+      case 'True False Toggle':
+      case 'Button / Did You Know': {
         const n = toggles.findIndex((t) => t.i === i);
+        const quiz = el.c === 'Button / Did You Know';
+        const [left, right] = quiz
+          ? [{ value: 'really', text: 'REALLY?' }, { value: 'knew', text: 'I KNEW IT!' }]
+          : el.c === 'True False Toggle'
+            ? [{ value: 'true', text: 'TRUE' }, { value: 'false', text: 'FALSE' }]
+            : [{ value: 'no', text: el.tx?.['Label NO'] ?? 'NO' }, { value: 'yes', text: el.tx?.['Label YES'] ?? 'YES' }];
         return (
-          <YesNoToggle
+          <PairButtons
             key={i}
             b={el.b}
-            labels={{ no: el.tx?.['Label NO'], yes: el.tx?.['Label YES'] }}
-            value={toggleValue(n) as 'yes' | 'no'}
+            options={[left, right]}
+            size={quiz ? 20 : 24}
+            value={toggleValue(n)}
             onChange={(v) => {
               setAnswer(keys.toggle(id, n), v);
               const target = el.igo?.[v === 'yes' ? 'Label YES' : 'Label NO'];
               if (target) setTimeout(() => go(target), 150);
             }}
-          />
-        );
-      }
-      case 'Button / Did You Know': {
-        const n = toggles.findIndex((t) => t.i === i);
-        return (
-          <DidYouKnowButtons
-            key={i}
-            b={el.b}
-            value={toggleValue(n) as 'really' | 'knew' | ''}
-            onChange={(v) => setAnswer(keys.toggle(id, n), v)}
-          />
-        );
-      }
-      case 'True False Toggle': {
-        const n = toggles.findIndex((t) => t.i === i);
-        return (
-          <TrueFalseToggle
-            key={i}
-            b={el.b}
-            value={toggleValue(n) as 'true' | 'false'}
-            onChange={(v) => setAnswer(keys.toggle(id, n), v)}
           />
         );
       }
