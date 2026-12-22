@@ -102,6 +102,8 @@ const REQUIRED: Record<string, (f: Fields) => boolean> = {
   'D2 Login Page': ({ input }) => EMAIL.test(input(0).trim()) && !!input(1),
   'New 2 Email Verification 1 Main': codeReady,
   'T31 Email Verification 1': codeReady,
+  // YES and NO move on by themselves; Next is only for the email choice.
+  'D10 Yes no Class': ({ input }) => EMAIL.test(input(0).trim()),
   'D11 Goals': ({ answers }) => !!(answers[keys.pick('D11 Goals')] as string[] | undefined)?.length,
   'D14  Period date': dated('D14  Period date'),
   'T6 Tracking Only D14': dated('T6 Tracking Only D14'),
