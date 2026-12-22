@@ -105,12 +105,12 @@ function CountryList({ value, onPick, onClose }: { value?: string; onPick: (code
         accessibilityViewIsModal
         style={{
           width: 414 * s,
-          height: 800 * s,
+          height: 774 * s,
           backgroundColor: colors.white,
           borderTopLeftRadius: 24 * s,
           borderTopRightRadius: 24 * s,
           overflow: 'hidden',
-          transform: [{ translateY: slide.interpolate({ inputRange: [0, 1], outputRange: [0, 800 * s] }) }],
+          transform: [{ translateY: slide.interpolate({ inputRange: [0, 1], outputRange: [0, 774 * s] }) }],
         }}
       >
         <Text
@@ -189,7 +189,7 @@ function CountryList({ value, onPick, onClose }: { value?: string; onPick: (code
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
           automaticallyAdjustKeyboardInsets
-          style={boxStyle([0, 136, 414, 664], s)}
+          style={boxStyle([0, 136, 414, 638], s)}
           contentContainerStyle={{ paddingHorizontal: 24 * s, paddingBottom: 40 * s }}
           ListHeaderComponent={
             searching ? undefined : (
