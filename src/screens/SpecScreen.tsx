@@ -5,7 +5,7 @@ import { Tap } from '../components/Tap';
 import { ResendCode } from '../components/ResendCode';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { ParamListBase } from '@react-navigation/native';
-import type { CompEl, El, InputEl, RectEl, ScreenSpec } from '../types';
+import type { CompEl, El, HitEl, InputEl, RectEl, ScreenSpec } from '../types';
 import { SCREEN_BY_ID, ROUTES } from '../data/screens';
 import { IMAGES } from '../data/images';
 import { center, startsOn, textBeside, textOf, toggleDefault, TOGGLES } from '../data/reading';
@@ -23,6 +23,7 @@ import { FigmaButton } from '../components/Buttons';
 import { FreeTrialToggle, InfoCard, PlanCard } from '../components/Cards';
 import { NotSureButton } from '../components/NotSureButton';
 import { Pick } from '../components/Pick';
+import { SelectedCard } from '../components/SelectedCard';
 import { Countdown } from '../components/Countdown';
 import { LegalText } from '../components/LegalText';
 import { DateField, DatePicker, NumberPicker, type DateValue } from '../components/Pickers';
@@ -102,6 +103,8 @@ function rectStyle(el: RectEl, s: number): ViewStyle {
 
 /** How long Save and Login show their spinner before moving on. */
 const SAVE_MS = 600;
+/** How long a newly selected card shows before its page opens. */
+const SELECT_MS = 250;
 
 export function SpecScreen({ route, navigation }: Props) {
   const spec = SCREEN_BY_ID[route.name];
@@ -169,6 +172,22 @@ function ScreenBody({ spec, navigation }: { spec: ScreenSpec; navigation: Props[
   // Rows that hold a radio button: the whole row is the button, and Next follows the row picked last.
   const rowOf = (n: number) => els.find((r) => r.t === 'row' && radios[n] && contains(r.b, center(radios[n].e.b)));
 
+  // Cards that show which one is selected (D4). One starts selected, and Next follows the selection.
+  const cards = els.filter((e): e is HitEl => e.t === 'hit' && !!e.sel);
+  const card = cards.find((e) => e.go === answers[keys.choice(id)]) ?? cards.find((e) => e.sel === 'on');
+  const inCard = (e: El) => !!card && contains(card.b, center(e.b));
+
+  const pressCard = (el: HitEl) => {
+    if (leaving.current) return;
+    // Hold other taps until the page opens, so the card shown is always the one that was followed.
+    leaving.current = true;
+    setAnswer(keys.choice(id), el.go);
+    setTimeout(() => {
+      leaving.current = false;
+      go(el.go);
+    }, SELECT_MS);
+  };
+
   /** Answer Options without a link: one answer or several, as the screen says. */
   const openOptions = options.filter((x) => !x.e.go);
   const optionOn = (o: { e: El; i: number }) => {
@@ -200,7 +219,7 @@ function ScreenBody({ spec, navigation }: { spec: ScreenSpec; navigation: Props[
   const ctx = { answers, toggle: toggleValue, radio: () => radioValue, visited };
 
   const onNext = (el: El) => {
-    const fallback = (linkedOptions.length ? linkedOptions[linkedValue]?.e.go : rowOf(radioValue)?.go) ?? el.go;
+    const fallback = (linkedOptions.length ? linkedOptions[linkedValue]?.e.go : (card ?? rowOf(radioValue))?.go) ?? el.go;
     go(resolveNext(id, ctx, fallback));
   };
 
@@ -245,7 +264,7 @@ function ScreenBody({ spec, navigation }: { spec: ScreenSpec; navigation: Props[
           // Names are longer or shorter than the placeholder: use the full line.
           return <FigmaText key={i} b={[el.b[0], el.b[1], 414 - 2 * el.b[0], el.b[3]]} s={fillName(el.s, name)} f={el.f} al={el.al} opacity={el.op} />;
         }
-        return <FigmaText key={i} b={el.b} s={el.s} f={el.f} al={el.al} opacity={el.op} />;
+        return <FigmaText key={i} b={el.b} s={el.s} f={el.f && inCard(el) ? { ...el.f, c: colors.white } : el.f} al={el.al} opacity={el.op} />;
       case 'img': {
         const img = (
           <Image
@@ -271,8 +290,22 @@ function ScreenBody({ spec, navigation }: { spec: ScreenSpec; navigation: Props[
       }
       case 'rect':
       case 'oval':
+        if (card && el.b.join() === card.b.join()) return <SelectedCard key={i} b={el.b} />;
+        // The card's divider turns white with it.
+        if (el.b[2] <= 2 && el.st && inCard(el)) return <View key={i} pointerEvents="none" style={rectStyle({ ...el, op: 1, st: [colors.white, el.st[1]] }, s)} />;
+        // The picture's circle is see-through: keep it pale on the dark card.
+        if (el.op !== undefined && inCard(el)) {
+          return (
+            <View key={i} pointerEvents="none" style={rectStyle({ ...el, op: 1, fill: colors.white }, s)}>
+              <View style={{ ...StyleSheet.absoluteFill, borderRadius: rectStyle(el, s).borderRadius, backgroundColor: el.fill, opacity: el.op }} />
+            </View>
+          );
+        }
         return <View key={i} pointerEvents="none" style={rectStyle(el, s)} />;
       case 'hit':
+        if (el.sel) {
+          return <Tap key={i} navigates shade={14 * s} shrink={false} hitSlop={minHitSlop(el.b, s)} accessibilityRole="radio" accessibilityState={{ selected: el === card }} accessibilityLabel={textIn(els, el.b)} onPress={() => pressCard(el)} style={boxStyle(el.b, s)} />;
+        }
         return <Tap key={i} navigates shade={(el.rad ?? 12) * s} shrink={false} hitSlop={minHitSlop(el.b, s)} accessibilityRole="button" accessibilityLabel={textIn(els, el.b)} onPress={() => go(el.go)} style={boxStyle(el.b, s)} />;
       case 'pick': {
         const k = el.plan ? PLAN : keys.pick(id);

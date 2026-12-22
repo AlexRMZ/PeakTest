@@ -24,7 +24,8 @@ export type RectEl = Base & {
   rad?: number | number[];
   vec?: 1;
 };
-export type HitEl = Base & { t: 'hit' | 'row'; rad?: number };
+/** `sel`: the card shows when it is selected. The one marked 'on' starts selected. */
+export type HitEl = Base & { t: 'hit' | 'row'; rad?: number; sel?: 'on' | 'off' };
 /** An answer card: tap to pick it. `multi`: pick several. `not`: the answer it can't be combined with. `plan`: the shared plan choice. */
 export type PickEl = Base & { t: 'pick'; label: string; v: string; multi?: 1; not?: string; plan?: 1 };
 export type TimerEl = Base & { t: 'timer' };
