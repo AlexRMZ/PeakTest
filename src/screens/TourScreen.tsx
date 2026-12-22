@@ -51,7 +51,7 @@ function TourBody({
         accessibilityRole="button"
         accessibilityLabel="Next"
         onPress={() => onGo(tour.next)}
-        style={boxStyle(tour.image.startsWith('tracking') ? [278, 776, 136, 120] : [nx - 20, ny - 20, 80, 80], s)}
+        style={boxStyle([nx - 20, ny - 20, 80, 80], s)}
       />
     </>
   );
