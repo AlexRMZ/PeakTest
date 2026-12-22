@@ -15,6 +15,8 @@ import { Header } from '../components/Header';
 import { ArrowButton } from '../components/ArrowButton';
 import { FigmaText } from '../components/FigmaText';
 import { AnswerOption, Checkbox, DidYouKnowToggle, RadioButton, TrueFalseToggle, YesNoToggle } from '../components/Choices';
+import { CountrySelect } from '../components/CountrySelect';
+import { deviceCountry } from '../data/countries';
 import { CodeField, OverlayField, TextField } from '../components/Inputs';
 import { FigmaButton } from '../components/Buttons';
 import { FreeTrialToggle, InfoCard, PlanCard } from '../components/Cards';
@@ -438,6 +440,11 @@ function ScreenBody({ spec, navigation }: { spec: ScreenSpec; navigation: Props[
             onChangeText={(v) => setAnswer(k, v)}
           />
         );
+      }
+      case 'Country Select': {
+        // Starts with the country of the phone's region setting.
+        const k = keys.input(id, inputN++);
+        return <CountrySelect key={i} b={el.b} value={(answers[k] as string | undefined) ?? deviceCountry()} onChange={(v) => setAnswer(k, v)} />;
       }
       case 'Text Input / Code': {
         const k = keys.input(id, inputN++);

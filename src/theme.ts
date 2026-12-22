@@ -30,6 +30,7 @@ export const fonts = {
   bold: 'Cocon-Bold',
   regular: 'Cocon-Regular',
   lato: 'Lato_400Regular',
+  latoBold: 'Lato_700Bold',
 };
 
 /** Figma "auto" line height for Cocon, measured from the file's text boxes. */

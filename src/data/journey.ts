@@ -9,6 +9,7 @@
 import type { Answers } from '../state/answers';
 import { DEFAULT_BIRTH_YEAR, DEFAULT_CYCLE_DAYS, DEFAULT_PERIOD_DAYS, keys, PLAN, TRIAL } from '../navigation/flow';
 import type { CompEl } from '../types';
+import { countryName, deviceCountry } from './countries';
 import { isComp, startsOn, textBeside, toggleDefault, TOGGLES } from './reading';
 import { SCREEN_BY_ID } from './screens';
 
@@ -35,6 +36,12 @@ type Group = { title: string; fields: Field[] };
 const ON_WORDS = new Set(['yes', 'knew', 'true']);
 const yes = (on: boolean): Value => ({ text: on ? 'Yes' : 'No' });
 const QUIZ: [string, string] = ['I knew it!', 'Really?'];
+/** Saved as the two-letter code; the name is shown so the team can read it. */
+const country = (r: Reader): Value => {
+  const set = r.answer(keys.input('D8 What country', 0)) as string | undefined;
+  const code = set ?? deviceCountry();
+  return { text: code && `${countryName(code)} (${code})`, preset: !!code && set === undefined };
+};
 const secret = (v: Value): Value => ({ text: v.text ? 'Set (hidden, stored encrypted)' : undefined });
 
 const PLAN_SCREENS = ['D27', 'D28', 'T27 Tracking Only D30', 'T27 Tracking Only Select', 'T28 Payment Plans', 'T29 Tracking Only D31'];
@@ -95,7 +102,7 @@ const GROUPS: Group[] = [
           return { text: String(y ?? DEFAULT_BIRTH_YEAR), preset: y === undefined };
         },
       },
-      { key: 'country', label: 'Country', on: ['D8 What country'], get: (r) => r.input(0) },
+      { key: 'country', label: 'Country', on: ['D8 What country'], get: country },
       { key: 'heard_about', label: 'Heard About Us', on: ['M8 How did you hear', 'T4 Tracking Only M8'], get: (r) => r.pick() },
     ],
   },

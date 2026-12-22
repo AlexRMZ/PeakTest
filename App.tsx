@@ -3,7 +3,7 @@ import { Platform, View } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useFonts } from 'expo-font';
-import { Lato_400Regular } from '@expo-google-fonts/lato';
+import { Lato_400Regular, Lato_700Bold } from '@expo-google-fonts/lato';
 import * as SplashScreen from 'expo-splash-screen';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ROUTES, SCREENS } from './src/data/screens';
@@ -38,6 +38,7 @@ export default function App() {
     'Cocon-Bold': require('./assets/fonts/Cocon-Bold.otf'),
     'Cocon-Regular': require('./assets/fonts/Cocon-Regular.otf'),
     Lato_400Regular,
+    Lato_700Bold,
   });
   const onLayout = useCallback(() => {
     if (loaded || error) SplashScreen.hideAsync().catch(() => {});
