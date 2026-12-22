@@ -197,7 +197,7 @@ function buildTour(prefix: string, imagePrefix: string, count: number, nextAt: (
 
 export const TOURS: TourDef[] = [
   ...buildTour('Main Tour ', 'main_tour_', 11, () => [318, 830]),
-  ...buildTour('Spanish Tour ', 'spanish_tour_', 11, (k) => (k <= 3 ? [318, 830] : [318, 803])),
+  ...buildTour('Spanish Tour ', 'spanish_tour_', 11, () => [318, 803]),
   ...buildTour('Tour ', 'tracking_tour_', 10, () => [318, 830]),
 ];
 
