@@ -10,7 +10,7 @@ import { SCREEN_BY_ID, ROUTES } from '../data/screens';
 import { IMAGES } from '../data/images';
 import { rowArea } from '../data/rows';
 import { center, startsOn, textBeside, textOf, TOGGLES } from '../data/reading';
-import { boxStyle, minHitSlop, useScale } from '../scale';
+import { boxStyle, minHitSlop, toEdges, useScale } from '../scale';
 import { colors, fonts } from '../theme';
 import { Canvas } from '../components/Canvas';
 import { Header } from '../components/Header';
@@ -274,7 +274,7 @@ function ScreenBody({ spec, navigation }: { spec: ScreenSpec; navigation: Props[
         if (!el.go) {
           // Pictures never take taps: many have large see-through edges that reach over other buttons.
           return (
-            <View key={i} pointerEvents="none" style={boxStyle(el.b, s)}>
+            <View key={i} pointerEvents="none" style={boxStyle(toEdges(el.b), s)}>
               {img}
             </View>
           );
@@ -447,7 +447,11 @@ function ScreenBody({ spec, navigation }: { spec: ScreenSpec; navigation: Props[
       case 'Checkbox': {
         const k = keys.check(id, checkN++);
         const checked = !!answers[k];
-        return <Checkbox key={i} b={el.b} checked={checked} label={textBeside(els, el.b)} onPress={() => setAnswer(k, !checked)} />;
+        // Its words toggle it too.
+        const cy = el.b[1] + el.b[3] / 2;
+        const words = els.find((t) => t.t === 'text' && t.b[0] > el.b[0] && t.b[1] <= cy + 4 && t.b[1] + t.b[3] >= cy - 4);
+        const reach = words ? words.b[0] + words.b[2] - (el.b[0] + el.b[2]) : 0;
+        return <Checkbox key={i} b={el.b} checked={checked} label={textBeside(els, el.b)} reach={reach} onPress={() => setAnswer(k, !checked)} />;
       }
       case 'Text Input': {
         const k = keys.input(id, inputN++);
@@ -599,7 +603,7 @@ function ScreenBody({ spec, navigation }: { spec: ScreenSpec; navigation: Props[
   return (
     <>
       {spec.bg && spec.bgb && (
-        <Image source={IMAGES[spec.bg]} resizeMode="stretch" style={boxStyle(spec.bgb, s)} accessibilityIgnoresInvertColors />
+        <Image source={IMAGES[spec.bg]} resizeMode="stretch" style={boxStyle(toEdges(spec.bgb), s)} accessibilityIgnoresInvertColors />
       )}
       {els.some((e) => e.t === 'input' || (e.t === 'comp' && e.c.startsWith('Text Input'))) && (
         // Tapping outside a field closes the keyboard.
