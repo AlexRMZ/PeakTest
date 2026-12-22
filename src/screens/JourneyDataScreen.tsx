@@ -32,7 +32,7 @@ function Data({ path, onHome }: { path: string[]; onHome: () => void }) {
   const small = { fontFamily: fonts.lato, fontSize: 14 * s, lineHeight: 20 * s, color: colors.purple };
   return (
     <>
-      <ScrollView style={boxStyle([0, 110, 414, 690], s)} contentContainerStyle={{ paddingHorizontal: 28.5 * s, paddingBottom: 24 * s }}>
+      <ScrollView style={boxStyle([0, 122, 414, 678], s)} contentContainerStyle={{ paddingHorizontal: 28.5 * s, paddingBottom: 24 * s }}>
         <Text accessibilityRole="header" style={{ fontFamily: fonts.bold, fontSize: 28 * s, lineHeight: 35 * s, color: colors.ink }}>
           {journey.name}
         </Text>
