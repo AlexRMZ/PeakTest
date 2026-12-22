@@ -8,6 +8,7 @@ import type { ParamListBase } from '@react-navigation/native';
 import type { CompEl, El, HitEl, InputEl, RectEl, ScreenSpec } from '../types';
 import { SCREEN_BY_ID, ROUTES } from '../data/screens';
 import { IMAGES } from '../data/images';
+import { rowArea } from '../data/rows';
 import { center, startsOn, textBeside, textOf, toggleDefault, TOGGLES } from '../data/reading';
 import { boxStyle, minHitSlop, useScale } from '../scale';
 import { colors, fonts } from '../theme';
@@ -15,7 +16,7 @@ import { Canvas } from '../components/Canvas';
 import { Header } from '../components/Header';
 import { ArrowButton } from '../components/ArrowButton';
 import { FigmaText } from '../components/FigmaText';
-import { AnswerOption, Checkbox, DidYouKnowToggle, RadioButton, TrueFalseToggle, YesNoToggle } from '../components/Choices';
+import { AnswerOption, Checkbox, DidYouKnowButtons, RadioButton, TrueFalseToggle, YesNoToggle } from '../components/Choices';
 import { CountrySelect } from '../components/CountrySelect';
 import { deviceCountry } from '../data/countries';
 import { CodeField, OverlayField, TextField } from '../components/Inputs';
@@ -386,7 +387,7 @@ function ScreenBody({ spec, navigation }: { spec: ScreenSpec; navigation: Props[
     switch (el.c) {
       case 'Radio Button': {
         const n = radios.findIndex((r) => r.i === i);
-        const dot = <RadioButton key={i} b={el.b} selected={radioValue === n} label={textBeside(els, el.b)} onPress={() => setAnswer(keys.radio(id), n)} />;
+        const dot = <RadioButton key={i} b={el.b} selected={radioValue === n} label={textBeside(els, el.b)} area={rowOf(n) ? undefined : rowArea(els, el)} onPress={() => setAnswer(keys.radio(id), n)} />;
         // Inside a row, the row is the button.
         return rowOf(n) ? (
           <View key={i} pointerEvents="none" aria-hidden style={StyleSheet.absoluteFill}>
@@ -403,6 +404,7 @@ function ScreenBody({ spec, navigation }: { spec: ScreenSpec; navigation: Props[
             <AnswerOption
               key={i}
               b={el.b}
+              area={rowArea(els, el)}
               dot={el.dot}
               text={el.lb}
               size={el.sz}
@@ -418,7 +420,7 @@ function ScreenBody({ spec, navigation }: { spec: ScreenSpec; navigation: Props[
           );
         }
         const single = !!spec.single || id === 'SQ5 Student Q1';
-        return <AnswerOption key={i} b={el.b} dot={el.dot} text={el.lb} size={el.sz} label={label} single={single} selected={optionOn({ e: el, i })} onPress={() => pressOption({ e: el, i })} />;
+        return <AnswerOption key={i} b={el.b} area={rowArea(els, el)} dot={el.dot} text={el.lb} size={el.sz} label={label} single={single} selected={optionOn({ e: el, i })} onPress={() => pressOption({ e: el, i })} />;
       }
       case 'Yes No Toggle':
       case 'Yes No Toggle 2': {
@@ -440,10 +442,10 @@ function ScreenBody({ spec, navigation }: { spec: ScreenSpec; navigation: Props[
       case 'Button / Did You Know': {
         const n = toggles.findIndex((t) => t.i === i);
         return (
-          <DidYouKnowToggle
+          <DidYouKnowButtons
             key={i}
             b={el.b}
-            value={toggleValue(n) as 'really' | 'knew'}
+            value={toggleValue(n) as 'really' | 'knew' | ''}
             onChange={(v) => setAnswer(keys.toggle(id, n), v)}
           />
         );

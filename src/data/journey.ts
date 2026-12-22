@@ -209,7 +209,9 @@ function readerFor(screen: string, path: string[], answers: Answers): Reader {
     toggle: (n, words = ['Yes', 'No']) => {
       const drawn = els.filter((e) => e.t === 'comp' && TOGGLES.has(e.c))[n] as CompEl;
       const set = answers[keys.toggle(screen, n)] as string | undefined;
-      return { text: ON_WORDS.has(set ?? toggleDefault(drawn.c)) ? words[0] : words[1], preset: set === undefined };
+      const value = set ?? toggleDefault(drawn.c);
+      if (!value) return {};
+      return { text: ON_WORDS.has(value) ? words[0] : words[1], preset: set === undefined };
     },
     options: () => {
       const all = els.map((e, i) => ({ e, i })).filter((x) => isComp(x.e, 'Answer Option'));

@@ -1,5 +1,5 @@
 import React from "react";
-import { Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { Tap } from "./Tap";
 import Svg, { Path } from "react-native-svg";
 import type { Box } from "../types";
@@ -12,14 +12,43 @@ export function RadioButton({
   selected,
   label,
   onPress,
+  area,
 }: {
   b: Box;
   selected: boolean;
   label?: string;
   onPress?: () => void;
+  /** The whole row, when a tap anywhere in it picks this answer. */
+  area?: Box;
 }) {
   const s = useScale();
   const d = b[2] * s;
+  if (area) {
+    return (
+      <Tap
+        accessibilityRole="radio"
+        accessibilityState={{ selected }}
+        accessibilityLabel={label}
+        haptic="selection"
+        shade={12 * s}
+        shrink={false}
+        onPress={onPress}
+        style={boxStyle(area, s)}
+      >
+        <View
+          style={{
+            position: "absolute",
+            left: (b[0] - area[0]) * s,
+            top: (b[1] - area[1]) * s,
+            width: d,
+            height: b[3] * s,
+            borderRadius: d / 2,
+            backgroundColor: selected ? colors.purple : colors.lavender,
+          }}
+        />
+      </Tap>
+    );
+  }
   return (
     <Tap
       accessibilityRole="radio"
@@ -50,6 +79,7 @@ export function AnswerOption({
   dot = 0,
   text = [40, 1.5, b[2] - 40],
   size = 15,
+  area,
 }: {
   b: Box;
   label: string;
@@ -64,8 +94,17 @@ export function AnswerOption({
   onPress?: () => void;
   /** Picking this answer moves to the next screen. */
   navigates?: boolean;
+  /** The whole row, when a tap anywhere in it picks this answer. */
+  area?: Box;
 }) {
   const s = useScale();
+  const inRow = area && {
+    position: "absolute" as const,
+    left: (b[0] - area[0]) * s,
+    top: (b[1] - area[1]) * s,
+    width: b[2] * s,
+    height: b[3] * s,
+  };
   return (
     <Tap
       accessibilityRole={single ? 'radio' : 'checkbox'}
@@ -74,11 +113,13 @@ export function AnswerOption({
       onPress={onPress}
       navigates={navigates}
       haptic="selection"
-      hitSlop={minHitSlop(b, s)}
-      style={boxStyle(b, s)}
+      hitSlop={area ? undefined : minHitSlop(b, s)}
+      shade={area ? 12 * s : undefined}
+      shrink={!area}
+      style={boxStyle(area ?? b, s)}
     >
       {({ pressed }) => (
-        <>
+        <View style={inRow ?? StyleSheet.absoluteFill}>
           <View
             style={{
               position: "absolute",
@@ -122,7 +163,7 @@ export function AnswerOption({
           >
             {label}
           </Text>
-        </>
+        </View>
       )}
     </Tap>
   );
@@ -322,32 +363,71 @@ export function YesNoToggle({
   );
 }
 
-export function DidYouKnowToggle({
+/**
+ * Figma "Button / Did You Know": two separate, equal buttons, 12 apart.
+ * Neither is picked at the start. The picked one fills purple and gets a check.
+ */
+export function DidYouKnowButtons({
   b,
   value,
   onChange,
 }: {
   b: Box;
-  value: "really" | "knew";
+  value: "really" | "knew" | "";
   onChange: (v: "really" | "knew") => void;
 }) {
+  const s = useScale();
+  const [x, y, w, h] = b;
+  const each = (w - 12) / 2;
   return (
-    <SegmentToggle
-      b={b}
-      width={263}
-      height={45.4}
-      track={colors.plum}
-      stroke={2.4}
-      highlight={[
-        { x: 119, w: 83.1, color: colors.lightPurple },
-        { x: 121.7, w: 140.6, color: colors.purple },
-      ]}
-      left={{ text: "REALLY?", x: 21.6, y: 9.1, w: 84 }}
-      right={{ text: "I KNEW IT!", x: 140.6, y: 8.8, w: 103 }}
-      fontSize={20}
-      value={value === "knew" ? "right" : "left"}
-      onChange={(v) => onChange(v === "right" ? "knew" : "really")}
-    />
+    <>
+      {(["really", "knew"] as const).map((v, i) => {
+        const on = value === v;
+        const text = v === "really" ? "REALLY?" : "I KNEW IT!";
+        return (
+          <Tap
+            key={v}
+            accessibilityRole="radio"
+            accessibilityState={{ selected: on }}
+            accessibilityLabel={text}
+            haptic="selection"
+            shade={(h / 2) * s}
+            onPress={() => onChange(v)}
+            style={[
+              boxStyle([x + i * (each + 12), y, each, h], s),
+              {
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 6 * s,
+                borderRadius: (h / 2) * s,
+                borderWidth: 2 * s,
+                borderColor: colors.purple,
+                backgroundColor: on ? colors.purple : colors.white,
+              },
+            ]}
+          >
+            {on && (
+              <Svg width={14 * s} height={14 * s} viewBox="0 0 14 14">
+                <Path d="M2 7.5 L5.5 11 L12 3.5" stroke={colors.white} strokeWidth={2.6} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+              </Svg>
+            )}
+            <Text
+              allowFontScaling={false}
+              numberOfLines={1}
+              style={{
+                fontFamily: fonts.bold,
+                fontSize: 20 * s,
+                lineHeight: autoLineHeight(20) * s,
+                color: on ? colors.white : colors.purple,
+              }}
+            >
+              {text}
+            </Text>
+          </Tap>
+        );
+      })}
+    </>
   );
 }
 
