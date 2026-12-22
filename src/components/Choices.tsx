@@ -174,15 +174,23 @@ export function Checkbox({
   b,
   checked,
   label,
+  reach = 0,
   onPress,
 }: {
   b: Box;
   checked: boolean;
   label?: string;
+  /** Design points to the right of the box (its words) that also toggle it. */
+  reach?: number;
   onPress?: () => void;
 }) {
   const s = useScale();
   return (
+    <>
+      {reach > 0 && (
+        // The words beside the box toggle it too. hitSlop is not used: it does nothing on the web.
+        <Tap accessible={false} shrink={false} haptic="selection" onPress={onPress} style={boxStyle([b[0] + b[2], b[1], reach, b[3]], s)} />
+      )}
     <Tap
       accessibilityRole="checkbox"
       accessibilityState={{ checked }}
@@ -218,6 +226,7 @@ export function Checkbox({
         </Svg>
       )}
     </Tap>
+    </>
   );
 }
 

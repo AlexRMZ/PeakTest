@@ -53,12 +53,16 @@ function useKeyboardLift(gap: number, top: number) {
 }
 
 /**
- * The 414 x 896 Figma frame, scaled uniformly to fit the window and centered.
- * Modern iPhones share the design's aspect ratio, so the frame fills the screen.
+ * The 414 x 896 Figma frame, scaled uniformly and centered.
+ * Modern iPhones are within a percent or two of the design's shape. On those the frame covers the
+ * whole screen, trimming a fraction of a point off two edges, so no strip of background shows.
+ * Phones of a clearly different shape (older iPhones, tablets, desktop browsers) fit the whole frame.
  */
 export function Canvas({ background = '#ffffff', children }: { background?: string; children: React.ReactNode }) {
   const { width, height } = useWindowDimensions();
-  const s = Math.min(width / DESIGN_WIDTH, height / DESIGN_HEIGHT);
+  const fit = Math.min(width / DESIGN_WIDTH, height / DESIGN_HEIGHT);
+  const cover = Math.max(width / DESIGN_WIDTH, height / DESIGN_HEIGHT);
+  const s = cover / fit <= 1.03 ? cover : fit;
   const { lift, canvas, onFocus } = useKeyboardLift(24 * s, (height - DESIGN_HEIGHT * s) / 2);
   return (
     <View style={{ flex: 1, backgroundColor: background, alignItems: 'center', justifyContent: 'center' }}>

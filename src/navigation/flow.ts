@@ -68,6 +68,8 @@ const NEXT_RULES: Record<string, Rule> = {
   'SQ: Spouse End': ({ toggle }) => (toggle(0) === 'yes' ? 'New4 - Wifes Name' : EXIT),
   // SQ20 (Assumed): YES -> D5 as a personal user; NO -> leave onboarding.
   'SQ20 - Fertility Coach Medical End': ({ toggle }) => (toggle(0) === 'yes' ? 'D5 New - Woman' : EXIT),
+  // D20: only people who use a device see M18 (learn more about devices, with an email box). NO skips it.
+  'D20  What device': ({ toggle }) => (toggle(0) === 'no' ? "M19 Let's Talk About Your Health" : 'M18 PeakDay Devices'),
   // All Plans is shared: people on the main path go on to the main checkout, not the Tracking Only one.
   'T29 Tracking Only D31': ({ visited }) => (visited('D27') ? 'D28' : 'T28 Payment Plans'),
 };
@@ -197,7 +199,7 @@ function buildTour(prefix: string, imagePrefix: string, count: number, nextAt: (
 
 export const TOURS: TourDef[] = [
   ...buildTour('Main Tour ', 'main_tour_', 11, () => [318, 830]),
-  ...buildTour('Spanish Tour ', 'spanish_tour_', 11, (k) => (k <= 3 ? [318, 830] : [318, 803])),
+  ...buildTour('Spanish Tour ', 'spanish_tour_', 11, () => [318, 803]),
   ...buildTour('Tour ', 'tracking_tour_', 10, () => [318, 830]),
 ];
 
