@@ -22,7 +22,8 @@ function keyboardFor(placeholder: string) {
 
 /**
  * Figma "Text Input" (320x64, r16).
- * Default: field fill + lavender 1 stroke. Focused: white + #7f6fa7 2 stroke. Error: #d9534f 2 + helper.
+ * Default: field fill + lavender 1 stroke. Focused: white + #7f6fa7 2 stroke. Filled: white + lavender 1.
+ * Error: #d9534f 2 + helper. Placeholder and typed text sit on the left with 20 pt padding (Figma rule).
  */
 export function TextField({
   b,
@@ -58,12 +59,12 @@ export function TextField({
             borderRadius: 16 * s,
             borderWidth: border.w * s,
             borderColor: border.c,
-            backgroundColor: focused ? colors.white : colors.field,
-            textAlign: 'center',
+            backgroundColor: focused || value ? colors.white : colors.field,
+            textAlign: 'left',
             fontFamily: fonts.bold,
             fontSize: 24 * s,
             color: colors.ink,
-            paddingHorizontal: 12 * s,
+            paddingHorizontal: 20 * s,
           },
           noOutline,
         ]}
@@ -80,7 +81,7 @@ export function TextField({
   );
 }
 
-/** Figma "Text Input / Code" (323x58): cream field, "ENTER CODE" in Bold 24 #f4c26f. */
+/** Figma "Text Input / Code" (323x58): cream field, "ENTER CODE" in Bold 24 #f4c26f, on the left with 20 pt padding. */
 export function CodeField({ b, value, onChangeText }: { b: Box; value: string; onChangeText: (v: string) => void }) {
   const s = useScale();
   const [focused, setFocused] = useState(false);
@@ -102,7 +103,8 @@ export function CodeField({ b, value, onChangeText }: { b: Box; value: string; o
           borderRadius: 25 * s,
           borderWidth: focused ? 2 * s : 0,
           borderColor: '#f4c26f',
-          textAlign: 'center',
+          textAlign: 'left',
+          paddingHorizontal: 20 * s,
           fontFamily: fonts.bold,
           fontSize: 24 * s,
           color: colors.ink,
@@ -139,7 +141,7 @@ export function OverlayField({
   secure?: boolean;
   /** Adds the show/hide password button. */
   eye?: boolean;
-  /** Text starts at the left, in a box with soft corners, instead of centered in a pill. */
+  /** Text starts at the left with 20 pt padding (Figma rule for text boxes) instead of centered. */
   left?: boolean;
   /** Shown under the field once the user leaves it. */
   error?: string;
@@ -168,8 +170,9 @@ export function OverlayField({
           {
             lineHeight: undefined,
             textAlign: left ? 'left' : 'center',
-            paddingHorizontal: (eye ? 48 : left ? 6 : 10) * s,
-            borderRadius: (left ? 15 : (b[3] - inset * 2) / 2) * s,
+            paddingLeft: (left ? 20 : eye ? 48 : 10) * s,
+            paddingRight: (eye ? 48 : left ? 20 : 10) * s,
+            borderRadius: ((b[3] - inset * 2) / 2) * s,
             borderWidth: bad ? 2 * s : 0,
             borderColor: colors.error,
             backgroundColor: overlay && value ? overlay : 'transparent',
